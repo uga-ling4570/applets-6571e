@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
+import {lessonStates, checkSmoothingStart, checkSmoothingReset} from './smoothing-states.mjs';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {validate} from '../../services/week11-lab/src/core.mjs';
 const pages=process.argv.slice(2);
@@ -13,10 +14,11 @@ try {
   if(pathname.includes('Keyword')){await page.locator('iframe.defaults-check').scrollIntoViewIfNeeded();await page.frameLocator('iframe.defaults-check').locator('.h5p-content').waitFor();}
   const states=[['initial',async()=>{
    if(isSmoothing){
+    await checkSmoothingStart(page);
     if(Number(await page.locator('#alpha').inputValue())!==0||Number(await page.locator('#alpha-slider').inputValue())!==0)throw Error('Smoothing must start with alpha zero in both controls.');
-    const counts=await page.locator('#distribution-table tbody tr').evaluateAll(rows=>rows.map(row=>Number(row.children[1].textContent)));
+    const counts=await page.locator('#explore-summary table tbody tr').evaluateAll(rows=>rows.map(row=>Number(row.children[1].textContent)));
     if(JSON.stringify(counts)!==JSON.stringify([6,3,1,0]))throw Error('The fixed four-word teaching data changed.');
-    if(await page.locator('#distribution-table tbody tr').count()!==4)throw Error('The unseen word is missing from the probability table.');
+    if(await page.locator('#explore-summary table tbody tr').count()!==4)throw Error('The unseen word is missing from the probability table.');
     for(const quiz of ['quiz-1','quiz-2'])if(await page.locator(`#${quiz} input:checked`).count()||!await page.locator(`#${quiz}-retry`).isHidden())throw Error('Practice must start unanswered: '+quiz);
     if(await page.locator('.smoothing-quiz [role="radiogroup"][aria-required="true"]').count()!==2||await page.locator('.smoothing-quiz input[type="radio"][required]').count()!==6)throw Error('Both practice questions must expose their required choice in group and native radio semantics.');
     for(const quiz of ['quiz-1','quiz-2']){
@@ -46,6 +48,7 @@ try {
    }
   }]];
   const smoothingStates=isSmoothing?[
+   ...lessonStates(page),
    ['slider-keyboard',async()=>{
     await page.locator('#alpha-slider').focus();await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');
     if(Math.abs(Number(await page.locator('#alpha').inputValue())-0.1)>1e-12)throw Error('The keyboard slider did not synchronize the numeric alpha control.');
@@ -53,20 +56,20 @@ try {
    ['alpha-one',async()=>{
     await page.locator('[data-alpha="1"]').click();
     if(Number(await page.locator('#alpha').inputValue())!==1||Number(await page.locator('#alpha-slider').inputValue())!==1)throw Error('The add-one preset did not synchronize both controls.');
-    const rows=await page.locator('#distribution-table tbody tr').evaluateAll(nodes=>nodes.map(row=>Array.from(row.children).map(cell=>cell.textContent)));
+    const rows=await page.locator('#explore-summary table tbody tr').evaluateAll(nodes=>nodes.map(row=>Array.from(row.children).map(cell=>cell.textContent)));
     if(rows[3][4]===rows[3][3]||!/[1-9]/.test(rows[3][4]))throw Error('The unseen word still appears to have zero smoothed probability at alpha one.');
     if(!(await page.locator('#parameter-status').innerText()).trim())throw Error('The preset change lacks a text status.');
    }],
    ['invalid-alpha',async()=>{
-    const table=await page.locator('#distribution-table').innerText();
     await page.locator('#alpha').fill('-1');
     if(await page.locator('#alpha').getAttribute('aria-invalid')!=='true'||!(await page.locator('#error').innerText()).trim())throw Error('Invalid alpha is not identified beside the control.');
-    if(await page.locator('#distribution-table').innerText()!==table)throw Error('Invalid alpha changed the last valid probability view.');
+    if(!await page.locator('#explore-results').isHidden())throw Error('Results must be hidden when the displayed alpha is invalid.');
    }],
    ['alpha-recovered',async()=>{
     await page.locator('#alpha').fill('0.5');await page.locator('#alpha').blur();
     if(await page.locator('#alpha').getAttribute('aria-invalid')==='true'||(await page.locator('#error').innerText()).trim())throw Error('A valid alpha did not clear the validation error.');
     if(Number(await page.locator('#alpha-slider').inputValue())!==0.5)throw Error('The valid numeric value did not synchronize the slider.');
+    if(!await page.locator('#explore-results').isVisible())throw Error('Correcting alpha did not restore the probability view.');
    }],
    ['practice-required-empty',async()=>{
     for(const quiz of ['quiz-1','quiz-2']){
@@ -113,6 +116,7 @@ try {
     await page.locator('#quiz-1-retry').click();await page.locator('#quiz-1-check').click();
     if(await page.locator('#quiz-1-group').getAttribute('aria-invalid')!=='true')throw Error('Reset recovery check did not first expose a required-choice error.');
     await page.locator('#reset').click();
+    await checkSmoothingReset(page);
     if(Number(await page.locator('#alpha').inputValue())!==0||Number(await page.locator('#alpha-slider').inputValue())!==0||await page.locator('#word-selection').evaluate(select=>select.selectedIndex)!==0)throw Error('Reset did not restore the experiment settings.');
     for(const quiz of ['quiz-1','quiz-2'])if(await page.locator(`#${quiz} input:checked`).count()||!await page.locator(`#${quiz}-check`).isVisible()||!await page.locator(`#${quiz}-retry`).isHidden())throw Error('Reset retained a scored practice question.');
     for(const quiz of ['quiz-1','quiz-2'])if(await page.locator(`#${quiz}-group`).getAttribute('aria-invalid')==='true'||(await page.locator(`#${quiz}-feedback`).innerText()).trim())throw Error('Reset retained practice validation feedback.');

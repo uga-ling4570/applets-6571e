@@ -46,6 +46,18 @@ test('reconstituted Laplace counts use the original ten-token scale, not the inf
   assert.notEqual(result.rows[3].reconstitutedCount, result.rows[3].pseudoCount);
 });
 
+test('three-word teaching check tracks each word through all scales', () => {
+  const result = core.distribution(['a', 'b', 'c'], [3, 1, 0], 1);
+  assert.equal(result.denominator, 7);
+  assert.deepEqual(result.rows.map(row => row.pseudoCount), [4, 2, 1]);
+  for (const [index, expected] of [4 / 7, 2 / 7, 1 / 7].entries()) {
+    close(result.rows[index].smoothed, expected);
+    close(result.rows[index].reconstitutedCount, 4 * expected);
+  }
+  assert.ok(result.rows[0].delta < 0);
+  assert.ok(result.rows[2].delta > 0);
+});
+
 test('reconstituted counts preserve the original context total at all 101 legal UI alpha values', () => {
   for (const data of [counts, [2, 1, 0, 0], [8, 0, 0, 0]]) {
     const observedTotal = data.reduce((sum, count) => sum + count, 0);
