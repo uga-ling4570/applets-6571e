@@ -23,18 +23,18 @@
     <h4 class="uga-accent">Learning Objectives</h4>
     <ul>
       <li><strong>Explain</strong> why a zero count produces a zero probability in maximum likelihood estimation.</li>
-      <li><strong>Calculate</strong> add-α probabilities and explain why the denominator increases by αV.</li>
+      <li><strong>Calculate</strong> smoothed probabilities, then use the original context total to reconstitute counts.</li>
       <li><strong>Compare</strong> how different values of α change a probability distribution.</li>
     </ul>
     <h4 class="uga-accent">Background</h4>
     <p>A bigram model predicts the next word from the previous word. Maximum likelihood estimation (MLE) divides each word-pair count by the total count for that context. When the context has been observed, a word pair with a zero count receives MLE probability zero, even when it could occur.</p>
-    <p>Additive smoothing adds a <em>pseudo-count</em> α to every candidate's count. It gives unseen pairs some probability while keeping the probabilities normalized. Setting α to 1 is called <em>add-one</em> or <em>Laplace</em> smoothing.</p>
+    <p>Additive smoothing adds a <em>pseudo-count</em> α to every candidate's count. A positive α gives unseen pairs some probability while keeping the probabilities normalized. Setting α to 1 is called <em>add-one</em> or <em>Laplace</em> smoothing.</p>
     <p>Module 3.4 uses <code>&lt;UNK&gt;</code> to represent out-of-vocabulary words. This applet focuses on a different problem: unseen combinations of words already in a fixed vocabulary.</p>
     <h4 class="uga-accent">Instructions</h4>
     <ol>
-      <li>Inspect the four counts after <strong>study</strong>, then try α = 0.1, 0.5 and 1.</li>
-      <li>Compare the charts, table and worked calculation. Track the word with a zero count.</li>
-      <li>Check your understanding, then use the reflection questions to explain the changes.</li>
+      <li>Follow a worked example in <a class="activity-link" href="#tutorial-title" data-open-mode="tutorial">Tutorial</a>.</li>
+      <li>Try a new example in <a class="activity-link" href="#exercise-title" data-open-mode="exercise">Exercise</a> and check each calculation.</li>
+      <li>Change the counts or α in <a class="activity-link" href="#exploration-title" data-open-mode="exploration">Exploration</a>, then explain what changed in the reflection guide.</li>
     </ol>
   </section>
 
@@ -42,137 +42,125 @@
     <div class="hero hero--text-only">
       <div class="hero-text">
         <h2 id="applet-title">Give unseen pairs <span>a chance</span></h2>
-        <p>Follow one distribution from raw counts to smoothed probabilities.</p>
+        <p>How can a word pair get a probability if it never appeared in the sample?</p>
       </div>
     </div>
-    <noscript><p class="error-text">Enable JavaScript to adjust α and check your answers.</p></noscript>
-    <div class="rack">
-      <section class="stage active" aria-labelledby="stage1-title">
-        <div class="stage-num" aria-hidden="true">1</div>
-        <div class="stage-body">
-          <h3 id="stage1-title" class="stage-title stage-title--sentence-case">Choose a smoothing strength</h3>
-          <div class="stage-content">
-            <p>Imagine a tiny prediction task after the word <strong>study</strong>. Its fixed prediction vocabulary contains only <strong>language, speech, syntax and meaning</strong>. Their observed counts are <strong>6, 3, 1 and 0</strong>, so the context total is <strong>N = C(study) = 10</strong> and V = 4.</p>
-            <p>This demonstration shows only that one row of a bigram model. <strong>Meaning is in the vocabulary but has not followed study in the training data.</strong> It is not an out-of-vocabulary word.</p>
-            <div class="alpha-controls">
-              <div class="field">
-                <label for="alpha-slider">Adjust α (alpha)</label>
-                <input id="alpha-slider" type="range" min="0" max="10" step="0.1" value="0" aria-describedby="alpha-help">
-              </div>
-              <div class="field">
-                <label for="alpha">α value</label>
-                <input id="alpha" type="number" min="0" max="10" step="0.1" value="0" inputmode="decimal" aria-describedby="alpha-help error" aria-invalid="false">
-              </div>
-            </div>
-            <p id="alpha-help" class="smoothing-copy">Use 0 to 10 in steps of 0.1. α = 0 gives MLE; α = 1 gives Laplace smoothing.</p>
-            <div class="btn-row" role="group" aria-label="Common alpha values">
-              <button class="btn-uga-outline" type="button" data-alpha="0" aria-pressed="true">α = 0</button>
-              <button class="btn-uga-outline" type="button" data-alpha="0.1" aria-pressed="false">α = 0.1</button>
-              <button class="btn-uga-outline" type="button" data-alpha="0.5" aria-pressed="false">α = 0.5</button>
-              <button class="btn-uga-outline" type="button" data-alpha="1" aria-pressed="false">α = 1</button>
-            </div>
-            <p id="error" class="error-text" role="alert"></p>
-            <p id="parameter-status" class="field-hint" role="status" aria-live="polite"></p>
-          </div>
-        </div>
-      </section>
-
-      <section class="stage" aria-labelledby="stage2-title">
-        <div class="stage-num" aria-hidden="true">2</div>
-        <div class="stage-body">
-          <h3 id="stage2-title" class="stage-title stage-title--sentence-case">Compare the probabilities</h3>
-          <div class="stage-content">
-            <p id="current-alpha" class="smoothing-current">Charts show α = 0.</p>
-            <p>Both charts use a <strong>0–100% scale</strong>. Each label gives the probability to two decimal places; the bars show the same values visually.</p>
-            <div class="smoothing-charts" id="probability-charts">
-              <section class="smoothing-chart" aria-labelledby="mle-heading">
-                <h4 id="mle-heading">MLE (counts only)</h4>
-                <div id="mle-chart"></div>
-              </section>
-              <section class="smoothing-chart" aria-labelledby="smoothed-heading">
-                <h4 id="smoothed-heading">Add-α smoothing</h4>
-                <div id="smoothed-chart"></div>
-              </section>
-            </div>
-            <p id="distribution-insight" class="smoothing-insight"></p>
-            <dl class="smoothing-totals">
-              <div><dt>Observed total N</dt><dd id="observed-total">10</dd></div>
-              <div><dt>Vocabulary size V</dt><dd id="vocabulary-size">4</dd></div>
-              <div><dt>New denominator</dt><dd id="denominator">10 + 0 × 4 = 10</dd></div>
-            </dl>
-            <p>α is an added pseudo-count for <strong>each of the four candidates</strong>, not an extra observed occurrence. The new total is N + αV because four candidates each receive α.</p>
-            <p class="smoothing-table-hint smoothing-copy">Scroll sideways to see all columns.</p>
-            <div class="smoothing-table-scroll" role="region" aria-label="Probability table; scroll horizontally on narrow screens" tabindex="0">
-              <table id="distribution-table" class="smoothing-table">
-                <caption>Probabilities after study for the fixed four-word vocabulary</caption>
-                <thead><tr><th scope="col">Word</th><th scope="col">Count</th><th scope="col">Count + α</th><th scope="col">MLE</th><th scope="col">Smoothed</th><th scope="col">Reconstituted count (N × P<sub>α</sub>)</th></tr></thead>
-                <tbody id="distribution-rows"></tbody>
-                <tfoot><tr><th scope="row">Total</th><td id="table-count-total">10</td><td id="table-pseudo-total">10</td><td id="table-mle-total">100.00%</td><td id="table-smoothed-total">100.00%</td><td id="table-reconstituted-total">10</td></tr></tfoot>
-              </table>
-            </div>
-            <p><strong>Count + α</strong> is the temporary inflated count used to calculate the probability. A <strong>reconstituted count</strong> multiplies that probability by the original context total N. It puts the result back on the original count scale: the reconstituted counts sum to N = 10, and are not new observations.</p>
-            <p class="smoothing-copy">Values are rounded for display; calculations use full precision.</p>
-            <div class="smoothing-calculation">
-              <h4>Work through one word</h4>
-              <div class="field">
-                <label for="word-selection">Word to calculate</label>
-                <select id="word-selection"><option value="language">language</option><option value="speech">speech</option><option value="syntax">syntax</option><option value="meaning">meaning</option></select>
-              </div>
-              <p class="smoothing-formula">P<sub>α</sub>(word | study) = (count + α) / (N + αV)</p>
-              <p id="worked-formula" class="smoothing-worked"></p>
-              <p id="worked-reconstituted" class="smoothing-worked"></p>
-            </div>
-            <details id="course-example" class="glossary-box">
-              <summary class="summary--sentence-case">Why can add-one smoothing be too strong?</summary>
-              <p>The slider controls the four-word example. This separate example from Module 3.4 is fixed at <strong>α = 1</strong> and uses the restaurant corpus's full vocabulary of <strong>V = 1,446</strong> word types.</p>
-              <p>After <strong>want</strong>, the original context total is 927 and <strong>to</strong> was observed 608 times. MLE gives 608 / 927 ≈ <strong>65.59%</strong>. Add-one smoothing gives (608 + 1) / (927 + 1,446) = 609 / 2,373 ≈ <strong>25.66%</strong>. The reconstituted count is 927 × (609 / 2,373) ≈ <strong>237.90</strong>, or about 238, compared with the original 608.</p>
-              <p>The αV = 1,446 imaginary tokens outnumber the 927 real context occurrences. Giving every candidate an extra count then allocates too much probability mass to unseen combinations, sharply reducing the mass left for common ones. More smoothing is not necessarily better.</p>
-            </details>
-          </div>
-        </div>
-      </section>
-
-      <section class="stage" aria-labelledby="stage3-title">
-        <div class="stage-num" aria-hidden="true">3</div>
-        <div class="stage-body">
-          <h3 id="stage3-title" class="stage-title stage-title--sentence-case">Check your understanding</h3>
-          <div class="stage-content">
-            <form id="quiz-1" class="smoothing-quiz" novalidate>
-              <fieldset id="quiz-1-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-1-question" aria-describedby="quiz-1-hint quiz-1-feedback">
-                <legend id="quiz-1-question">1. After adding α to every candidate count, which denominator keeps the probabilities summing to 1 for any value of α?</legend>
-                <p id="quiz-1-hint" class="smoothing-copy">Choose one answer before checking this question.</p>
-                <label class="smoothing-choice" for="denominator-total"><input id="denominator-total" type="radio" name="denominator" value="total-only" required><span>N + α</span></label>
-                <label class="smoothing-choice" for="denominator-correct"><input id="denominator-correct" type="radio" name="denominator" value="correct" required><span>N + αV</span></label>
-                <label class="smoothing-choice" for="denominator-vocab"><input id="denominator-vocab" type="radio" name="denominator" value="vocab-only" required><span>N + V</span></label>
-              </fieldset>
-              <div class="btn-row"><button id="quiz-1-check" class="btn-uga" type="submit">Check answer 1</button><button id="quiz-1-retry" class="btn-uga-outline" type="button" hidden>Retry question 1</button></div>
-              <p id="quiz-1-feedback" class="smoothing-quiz-feedback" role="status" aria-live="polite"></p>
-            </form>
-            <form id="quiz-2" class="smoothing-quiz" novalidate>
-              <fieldset id="quiz-2-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-2-question" aria-describedby="quiz-2-hint quiz-2-feedback">
-                <legend id="quiz-2-question">2. As α becomes very large, what does this four-word distribution approach?</legend>
-                <p id="quiz-2-hint" class="smoothing-copy">Choose one answer before checking this question.</p>
-                <label class="smoothing-choice" for="convergence-zero"><input id="convergence-zero" type="radio" name="convergence" value="zero" required><span>Zero probability for every word</span></label>
-                <label class="smoothing-choice" for="convergence-correct"><input id="convergence-correct" type="radio" name="convergence" value="correct" required><span>A uniform distribution: 25% for each word</span></label>
-                <label class="smoothing-choice" for="convergence-winner"><input id="convergence-winner" type="radio" name="convergence" value="winner" required><span>100% probability for the most frequent word</span></label>
-              </fieldset>
-              <div class="btn-row"><button id="quiz-2-check" class="btn-uga" type="submit">Check answer 2</button><button id="quiz-2-retry" class="btn-uga-outline" type="button" hidden>Retry question 2</button></div>
-              <p id="quiz-2-feedback" class="smoothing-quiz-feedback" role="status" aria-live="polite"></p>
-            </form>
-            <div class="btn-row"><button id="reset" class="btn-reset" type="button">Reset activity</button></div>
-          </div>
-        </div>
-      </section>
+    <noscript><p class="error-text">Enable JavaScript to open the worked example, check calculations and adjust the model.</p></noscript>
+    <div class="mode-switch btn-row" role="group" aria-label="Learning mode">
+      <button class="btn-uga-outline" type="button" data-mode="tutorial" aria-controls="mode-tutorial" aria-pressed="true">Tutorial</button>
+      <button class="btn-uga-outline" type="button" data-mode="exercise" aria-controls="mode-exercise" aria-pressed="false">Exercise</button>
+      <button class="btn-uga-outline" type="button" data-mode="exploration" aria-controls="mode-exploration" aria-pressed="false">Exploration</button>
     </div>
+    <section class="mode-panel" id="mode-tutorial" aria-labelledby="tutorial-title">
+      <h3 class="mode-title" id="tutorial-title" tabindex="-1">Tutorial</h3>
+      <div id="tutorial-body"></div>
+    </section>
+    <section class="mode-panel" id="mode-exercise" aria-labelledby="exercise-title" hidden>
+      <h3 class="mode-title" id="exercise-title" tabindex="-1">Exercise</h3>
+      <div id="exercise-body"></div>
+    </section>
+    <section class="mode-panel" id="mode-exploration" aria-labelledby="exploration-title" hidden>
+      <h3 class="mode-title" id="exploration-title" tabindex="-1">Exploration</h3>
+      <p>Predict the next word after <strong>study</strong>. Start with <strong>language (6), speech (3), syntax (1) and meaning (0)</strong>. Which words gain probability when you raise α?</p>
+      <div class="explore-controls">
+        <details class="glossary-box" id="edit-counts">
+          <summary class="summary--sentence-case">Change the observed counts</summary>
+          <p id="count-help">Enter the number of times each word followed <strong>study</strong>. A count of zero keeps that word in the vocabulary.</p>
+          <div class="count-inputs">
+            <div class="field"><label for="count-language">language</label><input id="count-language" type="number" min="0" step="1" value="6" inputmode="numeric" aria-describedby="count-help error"></div>
+            <div class="field"><label for="count-speech">speech</label><input id="count-speech" type="number" min="0" step="1" value="3" inputmode="numeric" aria-describedby="count-help error"></div>
+            <div class="field"><label for="count-syntax">syntax</label><input id="count-syntax" type="number" min="0" step="1" value="1" inputmode="numeric" aria-describedby="count-help error"></div>
+            <div class="field"><label for="count-meaning">meaning</label><input id="count-meaning" type="number" min="0" step="1" value="0" inputmode="numeric" aria-describedby="count-help error"></div>
+          </div>
+        </details>
+        <div class="alpha-controls">
+          <div class="field">
+            <label for="alpha-slider">Adjust α (alpha)</label>
+            <input id="alpha-slider" type="range" min="0" max="10" step="0.1" value="0" aria-describedby="alpha-help">
+          </div>
+          <div class="field">
+            <label for="alpha">α value</label>
+            <input id="alpha" type="number" min="0" max="10" step="0.1" value="0" inputmode="decimal" aria-describedby="alpha-help error" aria-invalid="false">
+          </div>
+        </div>
+        <p id="alpha-help" class="smoothing-copy">Use 0 to 10 in steps of 0.1. α = 0 gives MLE; α = 1 gives Laplace smoothing.</p>
+        <div class="btn-row" role="group" aria-label="Common alpha values">
+          <button class="btn-uga-outline" type="button" data-alpha="0" aria-pressed="true">α = 0</button>
+          <button class="btn-uga-outline" type="button" data-alpha="0.1" aria-pressed="false">α = 0.1</button>
+          <button class="btn-uga-outline" type="button" data-alpha="0.5" aria-pressed="false">α = 0.5</button>
+          <button class="btn-uga-outline" type="button" data-alpha="1" aria-pressed="false">α = 1</button>
+        </div>
+        <p id="error" class="error-text" role="alert"></p>
+        <p id="parameter-status" class="field-hint" role="status"></p>
+      </div>
+      <div id="explore-results">
+        <section class="explore-block" aria-labelledby="inflate-title">
+          <h4 id="inflate-title">1. Add α to each count</h4>
+          <ul id="inflated-rows" class="calculation-list"></ul>
+          <p id="denominator" class="smoothing-formula"></p>
+        </section>
+        <section class="explore-block" aria-labelledby="probabilities-title">
+          <h4 id="probabilities-title">2. Compare the probabilities</h4>
+          <div class="field">
+            <label for="word-selection">Trace a word through the calculations</label>
+            <select id="word-selection"><option>language</option><option>speech</option><option>syntax</option><option>meaning</option></select>
+          </div>
+          <p id="worked-formula" class="smoothing-formula"></p>
+          <div id="probability-charts"></div>
+        </section>
+        <section class="explore-block" aria-labelledby="reconstitute-title">
+          <h4 id="reconstitute-title">3. Return to the original count scale</h4>
+          <p id="worked-reconstituted" class="smoothing-formula"></p>
+        </section>
+        <section class="explore-block" aria-labelledby="summary-title">
+          <h4 id="summary-title">4. Review all four words</h4>
+          <div id="explore-summary"></div>
+        </section>
+      </div>
+      <details id="course-example" class="glossary-box">
+        <summary class="summary--sentence-case">Why can add-one smoothing be too strong?</summary>
+        <p>The slider controls the four-word example. This separate example from Module 3.4 is fixed at <strong>α = 1</strong> and uses the restaurant corpus's full vocabulary of <strong>V = 1,446</strong> word types.</p>
+        <p>After <strong>want</strong>, the original context total is 927 and <strong>to</strong> was observed 608 times. MLE gives 608 / 927 ≈ <strong>65.59%</strong>. Add-one smoothing gives (608 + 1) / (927 + 1,446) = 609 / 2,373 ≈ <strong>25.66%</strong>. The reconstituted count is 927 × (609 / 2,373) ≈ <strong>237.90</strong>, or about 238, compared with the original 608.</p>
+        <p>The αV = 1,446 imaginary tokens outnumber the 927 real context occurrences. Giving every candidate an extra count then allocates too much probability mass to unseen combinations, sharply reducing the mass left for common ones. More smoothing is not necessarily better.</p>
+      </details>
+      <a class="activity-link" href="#reflection-title">Go to the reflection questions</a>
+    </section>
+    <div class="btn-row"><button id="reset" class="btn-reset" type="button" aria-describedby="reset-help">Reset activity</button></div>
+    <p id="reset-help" class="field-hint">Restarts all three modes and the quick checks. Your reflection notes stay here.</p>
+    <p id="reset-status" class="field-hint" role="status"></p>
   </section>
 
   <section class="reflection-container" aria-labelledby="reflection-title">
     <h3 id="reflection-title" class="uga-accent mb-3">Reflection &amp; Discussion Guide</h3>
+    <p>Use the original <strong>study</strong> counts (6, 3, 1, 0) in <a class="activity-link" href="#exploration-title" data-open-mode="exploration">Exploration</a> as you work through these questions.</p>
     <ol>
       <li>Compare meaning at α = 0 and α = 1. Why does an unseen pair receive a positive probability after smoothing?</li>
-      <li>At α = 1, language has an inflated count of 7 and a reconstituted count of 5, compared with its original count of 6. Why do the inflated and reconstituted counts tell different stories?</li>
+      <li>At α = 1, compare the observed, inflated and reconstituted counts for <strong>language</strong>. Why can its count increase in the first calculation while its share of the total falls?</li>
       <li>Try α = 10. How does the result illustrate the trade-off between preserving observed frequencies and giving unseen events a chance?</li>
     </ol>
+    <h4 class="uga-accent">Check your understanding</h4>
+    <form id="quiz-1" class="smoothing-quiz" novalidate>
+      <fieldset id="quiz-1-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-1-question" aria-describedby="quiz-1-hint quiz-1-feedback">
+        <legend id="quiz-1-question">1. After adding α to every candidate count, which denominator keeps the probabilities summing to 1 for any value of α?</legend>
+        <p id="quiz-1-hint" class="smoothing-copy">Choose one answer before checking this question.</p>
+        <label class="smoothing-choice" for="denominator-total"><input id="denominator-total" type="radio" name="denominator" value="total-only" required><span>N + α</span></label>
+        <label class="smoothing-choice" for="denominator-correct"><input id="denominator-correct" type="radio" name="denominator" value="correct" required><span>N + αV</span></label>
+        <label class="smoothing-choice" for="denominator-vocab"><input id="denominator-vocab" type="radio" name="denominator" value="vocab-only" required><span>N + V</span></label>
+      </fieldset>
+      <div class="btn-row"><button id="quiz-1-check" class="btn-uga" type="submit">Check answer 1</button><button id="quiz-1-retry" class="btn-uga-outline" type="button" hidden>Retry question 1</button></div>
+      <p id="quiz-1-feedback" class="smoothing-quiz-feedback" role="status" aria-live="polite"></p>
+    </form>
+    <form id="quiz-2" class="smoothing-quiz" novalidate>
+      <fieldset id="quiz-2-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-2-question" aria-describedby="quiz-2-hint quiz-2-feedback">
+        <legend id="quiz-2-question">2. As α becomes very large, what does this four-word distribution approach?</legend>
+        <p id="quiz-2-hint" class="smoothing-copy">Choose one answer before checking this question.</p>
+        <label class="smoothing-choice" for="convergence-zero"><input id="convergence-zero" type="radio" name="convergence" value="zero" required><span>Zero probability for every word</span></label>
+        <label class="smoothing-choice" for="convergence-correct"><input id="convergence-correct" type="radio" name="convergence" value="correct" required><span>A uniform distribution: 25% for each word</span></label>
+        <label class="smoothing-choice" for="convergence-winner"><input id="convergence-winner" type="radio" name="convergence" value="winner" required><span>100% probability for the most frequent word</span></label>
+      </fieldset>
+      <div class="btn-row"><button id="quiz-2-check" class="btn-uga" type="submit">Check answer 2</button><button id="quiz-2-retry" class="btn-uga-outline" type="button" hidden>Retry question 2</button></div>
+      <p id="quiz-2-feedback" class="smoothing-quiz-feedback" role="status" aria-live="polite"></p>
+    </form>
     <div class="reflection-notes field">
       <label for="reflection">Write down your thoughts</label>
       <textarea id="reflection" rows="5" maxlength="4000"></textarea>
@@ -193,10 +181,13 @@
 </section>
 <footer class="source-card" aria-labelledby="sources-title">
   <h3 id="sources-title">Sources &amp; permissions</h3>
-  <p>The smoothing formula and restaurant-corpus example follow Daniel Jurafsky and James H. Martin, <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf" target="_blank" rel="noopener noreferrer"><em>Speech and Language Processing</em>, Chapter 3, “N-gram Language Models” <span class="visually-hidden">(PDF, opens in a new tab)</span></a>. The restaurant example also appears in course Module 3.4. The four-word example and practice questions were created for this activity.</p>
+  <p>The smoothing formula and restaurant-corpus example follow Daniel Jurafsky and James H. Martin, <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf" target="_blank" rel="noopener noreferrer"><em>Speech and Language Processing</em>, Chapter 3, “N-gram Language Models” <span class="visually-hidden">(PDF, opens in a new tab)</span></a>. The restaurant example also appears in course Module 3.4. The tutorial and exercise examples were created for this activity.</p>
 </footer>
 <script src="../reflection-notes.js" defer></script>
 <script src="additive-smoothing/core.js" defer></script>
+<script src="additive-smoothing/views.js" defer></script>
 <script src="additive-smoothing/applet.js" defer></script>
+<script src="additive-smoothing/tutorial.js" defer></script>
+<script src="additive-smoothing/exercise.js" defer></script>
 </body>
 </html>

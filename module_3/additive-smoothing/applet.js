@@ -1,100 +1,108 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const vocabulary = ['language', 'speech', 'syntax', 'meaning'];
-  const counts = [6, 3, 1, 0];
-  let current;
+  const {vocabulary, presets, distribution} = window.SmoothingCore;
+  const views = window.SmoothingViews;
+  const countInputs = vocabulary.map(word => $('count-' + word));
+  const modeButtons = Array.from(document.querySelectorAll('.mode-switch [data-mode]'));
+  const presetButtons = Array.from(document.querySelectorAll('[data-alpha]'));
   const number = value => Number(value.toFixed(4)).toString();
-  const percentage = value => `${(value * 100).toFixed(2)}%`;
+  const percentage = value => (value * 100).toFixed(2) + '%';
+  let current;
 
-  function node(tag, text, className) {
-    const element = document.createElement(tag);
-    if (text !== undefined) element.textContent = text;
-    if (className) element.className = className;
-    return element;
-  }
-
-  function renderChart(host, property) {
-    host.replaceChildren();
-    for (const row of current.rows) {
-      const wrapper = node('div', undefined, 'smoothing-bar-row');
-      const label = node('div', undefined, 'smoothing-bar-label');
-      label.append(node('span', row.word), node('span', percentage(row[property])));
-      const track = node('div', undefined, 'smoothing-bar-track');
-      track.setAttribute('aria-hidden', 'true');
-      const fill = node('span', undefined, 'smoothing-bar-fill');
-      fill.style.width = `${row[property] * 100}%`;
-      track.append(fill);
-      wrapper.append(label, track);
-      host.append(wrapper);
+  function openMode(mode, focus = false) {
+    for (const button of modeButtons) {
+      const selected = button.dataset.mode === mode;
+      button.setAttribute('aria-pressed', String(selected));
+      $(button.getAttribute('aria-controls')).hidden = !selected;
     }
+    if (focus) $(mode + '-title').focus();
+  }
+  views.openMode = openMode;
+  for (const button of modeButtons) {
+    button.addEventListener('click', () => openMode(button.dataset.mode));
+  }
+  for (const link of document.querySelectorAll('[data-open-mode]')) {
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openMode(link.dataset.openMode, true);
+    });
+  }
+  const linkedMode = modeButtons.find(button => location.hash === '#' + button.dataset.mode + '-title');
+  if (linkedMode) openMode(linkedMode.dataset.mode, true);
+
+  function traceWord() {
+    const row = current.rows.find(candidate => candidate.word === $('word-selection').value);
+    const smoothed = row.smoothed === null
+      ? 'The new total is also zero, so the smoothed probability is undefined.'
+      : `Smoothed: ${number(row.pseudoCount)} / ${number(current.denominator)} = ${percentage(row.smoothed)} (rounded).`;
+    const mle = row.mle === null
+      ? 'With no observations, the original probability is undefined.'
+      : `Original: ${row.count} / ${current.total} = ${percentage(row.mle)} (rounded).`;
+    $('worked-formula').textContent = `For ${row.word} after study — ${mle} ${smoothed}`;
+    $('worked-reconstituted').textContent = row.smoothed === null
+      ? 'A reconstituted count needs a defined smoothed probability. Try positive α or add an observed count.'
+      : `For ${row.word}, multiply its new probability by the original total of ${current.total}: ${current.total} × (${number(row.pseudoCount)} / ${number(current.denominator)}) ≈ ${number(row.reconstitutedCount)}. Across all four words, the effective counts sum to ${current.total}.`;
   }
 
-  function renderFormula() {
-    const row = current.rows.find(item => item.word === $('word-selection').value);
-    $('worked-formula').textContent = `P(${row.word} | study) = (${row.count} + ${number(current.alpha)}) / (${current.total} + ${number(current.alpha)} × ${current.vocabularySize}) = ${number(row.pseudoCount)} / ${number(current.denominator)} ≈ ${row.smoothed.toFixed(4)} (${percentage(row.smoothed)}).`;
-    $('worked-reconstituted').textContent = `Reconstituted count for ${row.word} = N × Pα(${row.word} | study) = ${current.total} × (${number(row.pseudoCount)} / ${number(current.denominator)}) ≈ ${number(row.reconstitutedCount)} (original count: ${row.count}).`;
+  function renderResults() {
+    const inflated = current.rows.map(row => {
+      const item = document.createElement('li');
+      const label = document.createElement('strong');
+      label.textContent = row.word;
+      item.append(label, ` ${row.count} + ${number(current.alpha)} = ${number(row.pseudoCount)}`);
+      return item;
+    });
+    $('inflated-rows').replaceChildren(...inflated);
+    $('denominator').textContent = `New total = N + αV = ${current.total} + ${number(current.alpha)} × ${current.vocabularySize} = ${number(current.denominator)}.`;
+    traceWord();
+    $('probability-charts').replaceChildren(views.comparison(current));
+    $('explore-summary').replaceChildren(views.summary(current, 'Counts and probabilities after study'));
   }
 
-  function render() {
-    renderChart($('mle-chart'), 'mle');
-    renderChart($('smoothed-chart'), 'smoothed');
-    $('current-alpha').textContent = `Charts show α = ${number(current.alpha)}${current.alpha === 0 ? ' (MLE)' : current.alpha === 1 ? ' (Laplace smoothing)' : ''}.`;
-    $('observed-total').textContent = current.total;
-    $('vocabulary-size').textContent = current.vocabularySize;
-    $('denominator').textContent = `${current.total} + ${number(current.alpha)} × ${current.vocabularySize} = ${number(current.denominator)}`;
-    const meaning = current.rows.find(row => row.word === 'meaning');
-    $('distribution-insight').textContent = current.alpha === 0
-      ? 'Meaning has count 0, so its MLE probability is 0%. Increase α to give this unseen pair a positive probability.'
-      : `Meaning now has probability ${percentage(meaning.smoothed)} despite its zero observed count. Increasing α pulls every probability toward 25%; low-frequency observed words can increase too.`;
-    const body = $('distribution-rows');
-    body.replaceChildren();
-    for (const row of current.rows) {
-      const tr = node('tr');
-      const heading = node('th', row.word);
-      heading.scope = 'row';
-      tr.append(heading);
-      for (const value of [row.count, number(row.pseudoCount), percentage(row.mle), percentage(row.smoothed), number(row.reconstitutedCount)]) tr.append(node('td', value));
-      body.append(tr);
-    }
-    $('table-count-total').textContent = current.total;
-    $('table-pseudo-total').textContent = number(current.denominator);
-    $('table-mle-total').textContent = percentage(current.rows.reduce((sum, row) => sum + row.mle, 0));
-    $('table-smoothed-total').textContent = percentage(current.rows.reduce((sum, row) => sum + row.smoothed, 0));
-    $('table-reconstituted-total').textContent = current.total;
-    document.querySelectorAll('[data-alpha]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.alpha) === current.alpha)));
-    renderFormula();
-  }
-
-  function applyAlpha(value, { announce = false, updateNumber = false } = {}) {
-    const raw = String(value).trim();
-    const alpha = raw === '' ? NaN : Number(raw);
-    let error = '';
-    if (!Number.isFinite(alpha)) error = 'Enter an α value from 0 to 10. The charts retain the last valid value.';
-    else if (alpha < 0 || alpha > 10) error = 'α must be from 0 to 10. The charts retain the last valid value.';
-    else if (Math.abs(alpha * 10 - Math.round(alpha * 10)) > 1e-9) error = 'Use α in steps of 0.1. The charts retain the last valid value.';
-    if (error) {
-      if ($('error').textContent !== error) $('error').textContent = error;
-      $('alpha').setAttribute('aria-invalid', 'true');
+  function updateExploration(announce = false) {
+    const alpha = $('alpha').valueAsNumber;
+    const validAlpha = Number.isFinite(alpha) && alpha >= 0 && alpha <= 10 && Math.abs(alpha * 10 - Math.round(alpha * 10)) < 1e-9;
+    $('alpha').setAttribute('aria-invalid', String(!validAlpha));
+    const counts = countInputs.map(input => input.valueAsNumber);
+    const invalidWords = [];
+    countInputs.forEach((input, i) => {
+      const valid = Number.isSafeInteger(counts[i]) && counts[i] >= 0;
+      input.setAttribute('aria-invalid', String(!valid));
+      if (!valid) invalidWords.push(vocabulary[i]);
+    });
+    const errors = [];
+    if (!validAlpha) errors.push('Enter an α from 0 to 10 in steps of 0.1.');
+    if (invalidWords.length) errors.push(`Enter a whole number of zero or more for ${invalidWords.join(', ')}.`);
+    else if (!Number.isSafeInteger(counts.reduce((sum, count) => sum + count, 0))) errors.push('The total is too large to represent exactly. Try smaller counts.');
+    if (validAlpha) $('alpha-slider').value = alpha;
+    for (const button of presetButtons) button.setAttribute('aria-pressed', String(validAlpha && Number(button.dataset.alpha) === alpha));
+    const message = errors.join(' ');
+    if ($('error').textContent !== message) $('error').textContent = message;
+    $('explore-results').hidden = Boolean(message);
+    if (message) {
       $('parameter-status').textContent = '';
-      return false;
+      return;
     }
-    $('error').textContent = '';
-    $('alpha').setAttribute('aria-invalid', 'false');
-    if (updateNumber) $('alpha').value = number(alpha);
-    $('alpha-slider').value = alpha;
-    current = window.SmoothingCore.distribution(vocabulary, counts, alpha);
-    render();
-    if (announce) $('parameter-status').textContent = `α is ${number(alpha)}. Probabilities updated; their sum is 100%.`;
-    return true;
+    current = distribution(vocabulary, counts, alpha);
+    renderResults();
+    if (announce) $('parameter-status').textContent = `Updated for α = ${number(alpha)} and ${current.total} observed tokens.`;
   }
 
-  $('alpha').addEventListener('input', () => applyAlpha($('alpha').value));
-  $('alpha').addEventListener('change', () => applyAlpha($('alpha').value, { announce: true }));
-  $('alpha-slider').addEventListener('input', () => applyAlpha($('alpha-slider').value, { updateNumber: true }));
-  $('alpha-slider').addEventListener('change', () => applyAlpha($('alpha-slider').value, { announce: true, updateNumber: true }));
-  document.querySelectorAll('[data-alpha]').forEach(button => button.addEventListener('click', () => applyAlpha(button.dataset.alpha, { announce: true, updateNumber: true })));
-  $('word-selection').addEventListener('change', renderFormula);
+  function useAlpha(value, announce) {
+    $('alpha').value = value;
+    updateExploration(announce);
+  }
+
+  for (const input of [$('alpha'), ...countInputs]) {
+    input.addEventListener('input', () => updateExploration());
+    input.addEventListener('change', () => updateExploration(true));
+  }
+  $('alpha-slider').addEventListener('input', () => useAlpha($('alpha-slider').value, false));
+  $('alpha-slider').addEventListener('change', () => useAlpha($('alpha-slider').value, true));
+  for (const button of presetButtons) button.addEventListener('click', () => useAlpha(button.dataset.alpha, true));
+  $('word-selection').addEventListener('change', traceWord);
 
   const explanations = {
     1: 'Each of V candidate counts receives α, so the sum of the new counts is N + αV. For example, when α = 1, adding one to each candidate adds 4 pseudo-counts in total, changing the denominator from 10 to 14.',
@@ -142,12 +150,17 @@
   }
 
   $('reset').addEventListener('click', () => {
-    $('word-selection').value = vocabulary[0];
+    countInputs.forEach((input, i) => { input.value = presets[0].counts[i]; });
+    $('word-selection').selectedIndex = 0;
+    $('edit-counts').open = false;
+    $('course-example').open = false;
     resetQuestion(1);
     resetQuestion(2);
-    applyAlpha('0', { updateNumber: true });
-    $('parameter-status').textContent = 'Activity reset. α is 0 and both practice questions are unanswered.';
-    $('alpha').focus();
+    useAlpha('0', false);
+    $('parameter-status').textContent = '';
+    document.dispatchEvent(new Event('smoothing:reset'));
+    openMode('tutorial', true);
+    $('reset-status').textContent = 'Activity reset. The tutorial is back at the first step.';
   });
-  applyAlpha('0', { updateNumber: true });
+  updateExploration();
 })();
