@@ -1,0 +1,207 @@
+(() => {
+  'use strict';
+
+  const host = document.getElementById('exercise-body');
+  const data = window.SmoothingCore.distribution(['water', 'tea', 'juice'], [5, 1, 0], 0.5);
+  const { rows, total, vocabularySize, denominator, alpha } = data;
+
+  function element(tag, text, className) {
+    const item = document.createElement(tag);
+    if (text !== undefined) item.textContent = text;
+    if (className) item.className = className;
+    return item;
+  }
+
+  function percent(value) {
+    return Number((100 * value).toFixed(2)) + '%';
+  }
+
+  // A bare decimal in a percentage field is a percentage. An unmarked
+  // fraction represents a probability, as in a textbook calculation.
+  function readAnswer(raw, isPercentage) {
+    const decimal = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
+    const text = raw.trim();
+    if (text.includes('/')) {
+      const parts = text.split('/').map(part => part.trim());
+      if (parts.length !== 2 || !parts.every(part => decimal.test(part))) return NaN;
+      const ratio = Number(parts[0]) / Number(parts[1]);
+      return isPercentage ? 100 * ratio : ratio;
+    }
+    const digits = isPercentage ? text.replace(/%$/, '').trimEnd() : text;
+    return decimal.test(digits) ? Number(digits) : NaN;
+  }
+
+  const rawCounts = rows.map(row => row.word + ' ' + row.count).join(', ');
+  const inflated = rows.map(row => row.word + ' ' + row.pseudoCount).join(', ');
+  const probabilities = rows.map(row => row.word + ' ' + row.pseudoCount + '/' + denominator).join(', ');
+  const stages = [
+    {
+      title: 'Add a pseudo-count to every word',
+      instruction: 'Add α to each observed count, including zero. Add the new counts to find the denominator.',
+      format: 'Enter counts as numbers. You may use decimals or fractions.',
+      fields: [
+        ...rows.map(row => ({
+          label: row.word + ', count + α',
+          expected: row.pseudoCount,
+          hint: 'Start with ' + row.count + ' and add ' + alpha + '.',
+        })),
+        {
+          label: 'New denominator',
+          expected: denominator,
+          hint: 'Add the three inflated counts. Each candidate contributes one extra half-count.',
+        },
+      ],
+      success: 'Each of the three candidates received 0.5, so the context total rose from 6 to 7.5.',
+      next: 'Continue to percentages',
+    },
+    {
+      title: 'Compare the percentages',
+      instruction: 'Divide each observed count by ' + total + '. Then divide each inflated count by ' + denominator + '.',
+      evidence: 'Inflated counts: ' + inflated + '.',
+      format: 'Give percentages to two decimal places (e.g., 25 or 25%). An exact probability fraction such as 1/4 also works. Answers within 0.005 percentage points are accepted.',
+      fields: rows.flatMap(row => [
+        {
+          label: row.word + ', original (%)',
+          expected: row.mle * 100,
+          hint: 'Divide the observed count of ' + row.word + ' by ' + total + ', then multiply by 100 for a percentage.',
+        },
+        {
+          label: row.word + ', smoothed (%)',
+          expected: row.smoothed * 100,
+          hint: 'Divide the inflated count of ' + row.word + ' by ' + denominator + ', then multiply by 100 for a percentage.',
+        },
+      ]),
+      isPercentage: true,
+      success: 'Water fell from ' + percent(rows[0].mle) + ' to ' + percent(rows[0].smoothed) +
+        '. Juice was unseen after drink and now receives ' + percent(rows[2].smoothed) + '.',
+      next: 'Continue to reconstituted counts',
+    },
+    {
+      title: 'Reconstitute the counts',
+      instruction: 'Multiply each smoothed probability by the original context total, N = ' + total + '. Use the fractions below to avoid rounding partway through.',
+      evidence: 'Smoothed probabilities: ' + probabilities + '.',
+      format: 'Enter counts to two decimal places, or use exact fractions. Answers within 0.005 tokens are accepted.',
+      fields: rows.map(row => ({
+        label: row.word + ', reconstituted count',
+        expected: row.reconstitutedCount,
+        hint: 'Use ' + total + ' × (' + row.pseudoCount + '/' + denominator + '). The result is a count on the original scale.',
+      })),
+      success: 'The reconstituted counts add up to the original six occurrences of drink.',
+      next: 'See the full calculation',
+    },
+  ];
+
+  const intro = element('p',
+    'Predict the word after drink. Observed counts: ' + rawCounts + '. ' +
+    'The context occurred ' + total + ' times (N = ' + total + '). Its prediction vocabulary has ' +
+    vocabularySize + ' words (V = ' + vocabularySize + '). Use α = ' + alpha + ' throughout.',
+    'practice-overview');
+  const stageHost = element('div');
+  host.append(intro, stageHost);
+
+  function showSummary() {
+    const heading = element('h4', 'Completed calculation', 'step-heading');
+    heading.tabIndex = -1;
+    const restart = element('button', 'Try the exercise again', 'btn-uga-outline');
+    restart.type = 'button';
+    restart.addEventListener('click', () => showStage(0, true));
+    const actions = element('div', undefined, 'btn-row');
+    const explore = element('button', 'Explore the model', 'btn-uga');
+    explore.type = 'button';
+    explore.addEventListener('click', () => window.SmoothingViews.openMode('exploration', true));
+    actions.append(explore, restart);
+    stageHost.replaceChildren(heading,
+      window.SmoothingViews.summary(data, 'Counts and probabilities after drink (α = 0.5)'),
+      actions);
+    heading.focus();
+  }
+
+  function showStage(index, focus = false) {
+    const stage = stages[index];
+    const form = element('form');
+    form.noValidate = true;
+    const heading = element('h4', stage.title, 'step-heading');
+    heading.id = 'exercise-step-title';
+    heading.tabIndex = -1;
+    form.setAttribute('aria-labelledby', heading.id);
+    form.append(element('p', 'Step ' + (index + 1) + ' of ' + stages.length, 'step-counter'),
+      heading, element('p', stage.instruction));
+    if (stage.evidence) form.append(element('p', stage.evidence, 'practice-overview'));
+
+    const format = element('p', stage.format, 'field-hint');
+    format.id = 'exercise-answer-format';
+    const fields = element('div', undefined, stage.isPercentage ? 'practice-fields probability-pairs' : 'practice-fields');
+    const controls = stage.fields.map((field, i) => {
+      const group = element('div', undefined, 'field practice-field');
+      const input = element('input');
+      input.id = 'exercise-' + index + '-answer-' + i;
+      input.type = 'text';
+      input.required = true;
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      const label = element('label', field.label);
+      label.htmlFor = input.id;
+      const hint = element('span', '', 'field-hint practice-feedback');
+      hint.id = input.id + '-feedback';
+      input.setAttribute('aria-describedby', format.id + ' ' + hint.id);
+      input.addEventListener('input', () => {
+        input.removeAttribute('aria-invalid');
+        hint.textContent = '';
+        feedback.textContent = '';
+      });
+      group.append(label, input, hint);
+      fields.append(group);
+      return { input, hint, field };
+    });
+
+    const feedback = element('p', '', 'practice-feedback');
+    feedback.setAttribute('role', 'status');
+    const actions = element('div', undefined, 'btn-row');
+    const check = element('button', 'Check this step', 'btn-uga');
+    check.type = 'submit';
+    actions.append(check);
+    form.append(format, fields, feedback, actions);
+    stageHost.replaceChildren(form);
+    if (focus) heading.focus();
+
+    let passed = false;
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (passed) {
+        if (index + 1 < stages.length) showStage(index + 1, true);
+        else showSummary();
+        return;
+      }
+      let firstError;
+      let errorCount = 0;
+      for (const { input, hint, field } of controls) {
+        const value = readAnswer(input.value, stage.isPercentage);
+        const tolerance = index === 0 ? 1e-10 : 0.005 + 1e-10;
+        const correct = Number.isFinite(value) && Math.abs(value - field.expected) <= tolerance;
+        input.setAttribute('aria-invalid', String(!correct));
+        if (correct) {
+          hint.textContent = 'Correct.';
+        } else {
+          hint.textContent = input.value.trim() ? field.hint : 'Enter an answer for this field.';
+          firstError ??= input;
+          errorCount++;
+        }
+      }
+      if (errorCount) {
+        feedback.textContent = errorCount === 1 ? 'Check the marked answer and try again.'
+          : 'Review the ' + errorCount + ' marked answers and try again.';
+        firstError.focus();
+        return;
+      }
+      passed = true;
+      for (const { input } of controls) input.readOnly = true;
+      feedback.textContent = 'Correct. ' + stage.success;
+      if (stage.isPercentage) form.insertBefore(window.SmoothingViews.comparison(data), actions);
+      check.textContent = stage.next;
+      check.focus();
+    });
+  }
+
+  document.addEventListener('smoothing:reset', () => showStage(0));
+  showStage(0);
+})();
