@@ -88,7 +88,12 @@ export function lessonStates(page) {
       await check.click();
       assert.equal(await first.getAttribute('aria-invalid'), 'true');
       assert.equal(await first.evaluate(node => node === document.activeElement), true);
-      assert.ok(await page.locator('#exercise-0-answer-0-feedback').innerText());
+      const hint = await page.locator('#exercise-0-answer-0-feedback').innerText();
+      const format = await page.locator('#exercise-answer-format').innerText();
+      assert.ok(hint);
+      assert.equal(await first.getAttribute('aria-describedby'), 'exercise-0-answer-0-feedback exercise-answer-format');
+      await first.press('Enter');
+      assert.ok((await exercise.getByRole('status').innerText()).startsWith(hint + ' ' + format));
       assert.equal(await page.locator('#exercise-0-answer-1').getAttribute('aria-invalid'), 'false');
       assert.equal(await exercise.locator('table').count(), 0);
       await openMode(page, 'exploration');
