@@ -143,7 +143,7 @@
       label.htmlFor = input.id;
       const hint = element('span', '', 'field-hint practice-feedback');
       hint.id = input.id + '-feedback';
-      input.setAttribute('aria-describedby', format.id + ' ' + hint.id);
+      input.setAttribute('aria-describedby', format.id);
       input.addEventListener('input', () => {
         input.removeAttribute('aria-invalid');
         hint.textContent = '';
@@ -181,16 +181,22 @@
         input.setAttribute('aria-invalid', String(!correct));
         if (correct) {
           hint.textContent = 'Correct.';
+          input.setAttribute('aria-describedby', format.id + ' ' + hint.id);
         } else {
           hint.textContent = input.value.trim() ? field.hint : 'Enter an answer for this field.';
-          firstError ??= input;
+          input.setAttribute('aria-describedby', hint.id + ' ' + format.id);
+          firstError ??= { input, hint };
           errorCount++;
         }
       }
       if (errorCount) {
-        feedback.textContent = errorCount === 1 ? 'Check the marked answer and try again.'
+        const summary = errorCount === 1 ? 'Check the marked answer and try again.'
           : 'Review the ' + errorCount + ' marked answers and try again.';
-        firstError.focus();
+        // Enter can submit without moving focus. Announce the same ordered help in that case.
+        feedback.textContent = document.activeElement === firstError.input
+          ? firstError.hint.textContent + ' ' + stage.format + ' ' + summary
+          : summary;
+        firstError.input.focus();
         return;
       }
       passed = true;
