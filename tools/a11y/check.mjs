@@ -20,7 +20,7 @@ try {
     if(JSON.stringify(counts)!==JSON.stringify([6,3,1,0]))throw Error('The fixed four-word teaching data changed.');
     if(await page.locator('#explore-summary table tbody tr').count()!==4)throw Error('The unseen word is missing from the probability table.');
     for(const quiz of ['quiz-1','quiz-2'])if(await page.locator(`#${quiz} input:checked`).count()||!await page.locator(`#${quiz}-retry`).isHidden())throw Error('Practice must start unanswered: '+quiz);
-    if(await page.locator('.smoothing-quiz [role="radiogroup"][aria-required="true"]').count()!==2||await page.locator('.smoothing-quiz input[type="radio"][required]').count()!==6)throw Error('Both practice questions must expose their required choice in group and native radio semantics.');
+    if(await page.locator('.check-quiz [role="radiogroup"][aria-required="true"]').count()!==2||await page.locator('.check-quiz input[type="radio"][required]').count()!==6)throw Error('Both practice questions must expose their required choice in group and native radio semantics.');
     for(const quiz of ['quiz-1','quiz-2']){
      const group=page.locator(`#${quiz}-group`);
      if(await group.getAttribute('aria-invalid')==='true'||!await page.locator(`#${quiz}-hint`).isVisible()||!await page.locator(`#${quiz}`).evaluate(form=>form.noValidate))throw Error('Required choice needs a visible hint and local validation without an initial error: '+quiz);

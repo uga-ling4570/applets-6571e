@@ -139,27 +139,27 @@
       <li>Try α = 10. How does the result illustrate the trade-off between preserving observed frequencies and giving unseen events a chance?</li>
     </ol>
     <h4 class="uga-accent">Check your understanding</h4>
-    <form id="quiz-1" class="smoothing-quiz" novalidate>
+    <form id="quiz-1" class="check-quiz" novalidate>
       <fieldset id="quiz-1-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-1-question" aria-describedby="quiz-1-hint quiz-1-feedback">
         <legend id="quiz-1-question">1. After adding α to every candidate count, which denominator keeps the probabilities summing to 1 for any value of α?</legend>
-        <p id="quiz-1-hint" class="smoothing-copy">Choose one answer before checking this question.</p>
-        <label class="smoothing-choice" for="denominator-total"><input id="denominator-total" type="radio" name="denominator" value="total-only" required><span>N + α</span></label>
-        <label class="smoothing-choice" for="denominator-correct"><input id="denominator-correct" type="radio" name="denominator" value="correct" required><span>N + αV</span></label>
-        <label class="smoothing-choice" for="denominator-vocab"><input id="denominator-vocab" type="radio" name="denominator" value="vocab-only" required><span>N + V</span></label>
+        <p id="quiz-1-hint" class="check-quiz__hint">Choose one answer before checking this question.</p>
+        <label class="check-choice" for="denominator-total"><input id="denominator-total" type="radio" name="denominator" value="total-only" required><span>N + α</span></label>
+        <label class="check-choice" for="denominator-correct"><input id="denominator-correct" type="radio" name="denominator" value="correct" required><span>N + αV</span></label>
+        <label class="check-choice" for="denominator-vocab"><input id="denominator-vocab" type="radio" name="denominator" value="vocab-only" required><span>N + V</span></label>
       </fieldset>
       <div class="btn-row"><button id="quiz-1-check" class="btn-uga" type="submit">Check answer 1</button><button id="quiz-1-retry" class="btn-uga-outline" type="button" hidden>Retry question 1</button></div>
-      <p id="quiz-1-feedback" class="smoothing-quiz-feedback" role="status" aria-live="polite"></p>
+      <p id="quiz-1-feedback" class="check-quiz__feedback" role="status" aria-live="polite"></p>
     </form>
-    <form id="quiz-2" class="smoothing-quiz" novalidate>
+    <form id="quiz-2" class="check-quiz" novalidate>
       <fieldset id="quiz-2-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-2-question" aria-describedby="quiz-2-hint quiz-2-feedback">
         <legend id="quiz-2-question">2. As α becomes very large, what does this four-word distribution approach?</legend>
-        <p id="quiz-2-hint" class="smoothing-copy">Choose one answer before checking this question.</p>
-        <label class="smoothing-choice" for="convergence-zero"><input id="convergence-zero" type="radio" name="convergence" value="zero" required><span>Zero probability for every word</span></label>
-        <label class="smoothing-choice" for="convergence-correct"><input id="convergence-correct" type="radio" name="convergence" value="correct" required><span>A uniform distribution: 25% for each word</span></label>
-        <label class="smoothing-choice" for="convergence-winner"><input id="convergence-winner" type="radio" name="convergence" value="winner" required><span>100% probability for the most frequent word</span></label>
+        <p id="quiz-2-hint" class="check-quiz__hint">Choose one answer before checking this question.</p>
+        <label class="check-choice" for="convergence-zero"><input id="convergence-zero" type="radio" name="convergence" value="zero" required><span>Zero probability for every word</span></label>
+        <label class="check-choice" for="convergence-correct"><input id="convergence-correct" type="radio" name="convergence" value="correct" required><span>A uniform distribution: 25% for each word</span></label>
+        <label class="check-choice" for="convergence-winner"><input id="convergence-winner" type="radio" name="convergence" value="winner" required><span>100% probability for the most frequent word</span></label>
       </fieldset>
       <div class="btn-row"><button id="quiz-2-check" class="btn-uga" type="submit">Check answer 2</button><button id="quiz-2-retry" class="btn-uga-outline" type="button" hidden>Retry question 2</button></div>
-      <p id="quiz-2-feedback" class="smoothing-quiz-feedback" role="status" aria-live="polite"></p>
+      <p id="quiz-2-feedback" class="check-quiz__feedback" role="status" aria-live="polite"></p>
     </form>
     <div class="reflection-notes field">
       <label for="reflection">Write down your thoughts</label>

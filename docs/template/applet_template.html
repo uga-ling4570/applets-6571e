@@ -368,6 +368,7 @@
             <tr><td><code>.btn-uga</code> / <code>-dark</code> / <code>-outline</code>, <code>.btn-reset</code></td><td>shared <code>style.css</code></td><td>Every clickable action in every applet — don't invent a new button style.</td></tr>
             <tr><td><code>.btn-row</code></td><td>shared <code>style.css</code></td><td>A wrapping row of buttons (and small status text).</td></tr>
             <tr><td><code>.reflection-notes</code></td><td>shared <code>style.css</code></td><td>The standard "Write down your thoughts" box at the end of the Reflection &amp; Discussion Guide.</td></tr>
+            <tr><td><code>.check-quiz</code> / <code>.check-choice</code></td><td>shared <code>style.css</code></td><td>Optional "Check your understanding" multiple-choice questions in the Reflection &amp; Discussion Guide, at the same text size as the discussion questions.</td></tr>
             <tr><td><code>.applet-feedback-card</code></td><td>shared <code>style.css</code></td><td><strong>Required</strong> on every applet: the "report a problem" card after <code>&lt;/main&gt;</code>.</td></tr>
             <tr><td><code>.source-card</code></td><td>shared <code>style.css</code></td><td>Credits for third-party material (datasets, recordings, papers, models), after the feedback card.</td></tr>
         </tbody>
@@ -433,6 +434,28 @@
         <li>Look at this file's source. Which parts are the reusable pattern, and which parts (the banner, the blue callouts, the divider lines) exist only to explain the pattern and should be deleted when you copy this file?</li>
         <li>Pick one heading on this page and confirm its <code>id</code> matches the <code>aria-labelledby</code> of the section that contains it.</li>
     </ol>
+    <aside class="spec-callout" aria-label="Convention note — check your understanding">
+        <span class="tag">Convention note — check your understanding</span>
+        Optional multiple-choice quick checks go here: after the numbered questions, before the
+        reflection notes, under an <code>&lt;h4 class="uga-accent"&gt;Check your understanding&lt;/h4&gt;</code>.
+        Use the shared <code>.check-quiz</code> form, one per question, with <code>.check-choice</code>
+        labels, a <code>.check-quiz__hint</code> line and a <code>.check-quiz__feedback</code> status line.
+        All of its text is <code>1em</code>, so it reads at the <strong>same size as the discussion
+        questions above</strong>; don't give it a smaller px size in page CSS. The feedback explains the
+        answer whether it was right or wrong, and a Retry button replaces Check. 3B and 8C use exactly this.
+    </aside>
+    <h4 class="uga-accent">Check your understanding</h4>
+    <form id="quiz-1" class="check-quiz" novalidate>
+        <fieldset id="quiz-1-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-1-question" aria-describedby="quiz-1-hint quiz-1-feedback">
+            <legend id="quiz-1-question">1. Where does the final wrap-up discussion of an applet go?</legend>
+            <p id="quiz-1-hint" class="check-quiz__hint">Choose one answer before checking this question.</p>
+            <label class="check-choice" for="tpl-quiz-box"><input id="tpl-quiz-box" type="radio" name="tpl-quiz" value="box" required><span>In a tinted <code>.discussion-box</code> inside the applet card</span></label>
+            <label class="check-choice" for="tpl-quiz-correct"><input id="tpl-quiz-correct" type="radio" name="tpl-quiz" value="correct" required><span>In a plain numbered list in the Reflection &amp; Discussion Guide</span></label>
+            <label class="check-choice" for="tpl-quiz-details"><input id="tpl-quiz-details" type="radio" name="tpl-quiz" value="details" required><span>In a collapsed <code>&lt;details&gt;</code> under the Instructions</span></label>
+        </fieldset>
+        <div class="btn-row"><button id="quiz-1-check" class="btn-uga" type="submit">Check answer 1</button><button id="quiz-1-retry" class="btn-uga-outline" type="button" hidden>Retry question 1</button></div>
+        <p id="quiz-1-feedback" class="check-quiz__feedback" role="status" aria-live="polite"></p>
+    </form>
     <aside class="spec-callout" aria-label="Convention note — reflection notes">
         <span class="tag">Convention note — reflection notes</span>
         If students can write anything down, use the one standard box, exactly as below:
@@ -576,6 +599,39 @@
         tplCurrentStage = 1;
     }
     resetTemplateWidgets();
+
+    // --- demo widget #3: check your understanding (one .check-quiz form per question) ---
+    (() => {
+        const $ = id => document.getElementById(id);
+        const form = $('quiz-1'), group = $('quiz-1-group'), feedback = $('quiz-1-feedback');
+        const explanation = 'The final wrap-up is always a plain numbered list at the end of the page. A .discussion-box is only for a prompt tied to one step.';
+        form.addEventListener('change', () => {
+            if (group.getAttribute('aria-invalid') === 'true') { group.setAttribute('aria-invalid', 'false'); feedback.textContent = ''; }
+        });
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            const selected = form.querySelector('input:checked');
+            if (!selected) {
+                group.setAttribute('aria-invalid', 'true');
+                feedback.textContent = 'Choose an answer before checking.';
+                form.querySelector('input').focus();
+                return;
+            }
+            feedback.textContent = (selected.value === 'correct' ? 'Correct. ' : 'Not quite. ') + explanation;
+            form.querySelectorAll('input').forEach(input => { input.disabled = true; });
+            $('quiz-1-check').hidden = true;
+            $('quiz-1-retry').hidden = false;
+            $('quiz-1-retry').focus();
+        });
+        $('quiz-1-retry').addEventListener('click', () => {
+            form.reset();
+            form.querySelectorAll('input').forEach(input => { input.disabled = false; });
+            $('quiz-1-check').hidden = false;
+            $('quiz-1-retry').hidden = true;
+            feedback.textContent = '';
+            form.querySelector('input').focus();
+        });
+    })();
 </script>
 
 </body>

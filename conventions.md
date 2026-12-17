@@ -178,6 +178,36 @@ plus `<script src="../reflection-notes.js" defer></script>` in the page.
   that is a separate "Download my work" button in the applet card, not in this box.
 - Keep the textarea's own `id` if the applet's JS reads it; the shared script doesn't need one.
 
+### "Check your understanding" (quick checks)
+
+Optional multiple-choice self-checks use the shared `.check-quiz` component in `style.css` (3B and 8C
+use it; it is also live in the template). They sit inside `.reflection-container`, after the numbered
+questions and before the reflection notes, under `<h4 class="uga-accent">Check your understanding</h4>`.
+One form per question:
+
+```html
+<form id="quiz-1" class="check-quiz" novalidate>
+  <fieldset id="quiz-1-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-1-question" aria-describedby="quiz-1-hint quiz-1-feedback">
+    <legend id="quiz-1-question">1. Question text?</legend>
+    <p id="quiz-1-hint" class="check-quiz__hint">Choose one answer before checking this question.</p>
+    <label class="check-choice" for="q1-a"><input id="q1-a" type="radio" name="q1" value="a" required><span>Answer A</span></label>
+    <label class="check-choice" for="q1-correct"><input id="q1-correct" type="radio" name="q1" value="correct" required><span>Answer B</span></label>
+  </fieldset>
+  <div class="btn-row"><button id="quiz-1-check" class="btn-uga" type="submit">Check answer 1</button><button id="quiz-1-retry" class="btn-uga-outline" type="button" hidden>Retry question 1</button></div>
+  <p id="quiz-1-feedback" class="check-quiz__feedback" role="status" aria-live="polite"></p>
+</form>
+```
+
+- **Same text size as the discussion questions.** Every part (question, choices, hint, feedback) is
+  `1em`, so it inherits `.reflection-container`'s 1.2rem, exactly like the numbered questions above it.
+  Only the font differs (sans, as for any control). Don't set a smaller px size for any of it in page CSS;
+  3B and 8C once had page-local quiz styles at 15–17px, which made the checks look like fine print under
+  19.2px questions.
+- Submitting with nothing chosen sets `aria-invalid="true"` on the group and says "Choose an answer
+  before checking." Otherwise the feedback starts "Correct." or "Not quite." and then always gives the same
+  explanation; the choices are disabled and **Retry question N** replaces the Check button.
+- Reset activity (if the applet has one) also resets the quick checks.
+
 ## CSS discipline for page-specific `<slug>/applet.css`
 
 `style.css` already provides: the card look for `.lesson-container` / `.app-wrapper` /
@@ -194,6 +224,7 @@ reusable widgets (all shown working in `docs/template/applet_template.html`):
 | Stage rack | `.rack` / `.stage` / `.stage-num` / `.stage-body` / `.stage-title` / `.stage-sub` / `.stage-content` |
 | Callouts | `.discussion-box` (per-step prompt), `.glossary-box` (optional `<details>`) |
 | Reflection notes | `.reflection-notes` |
+| Quick checks | `.check-quiz`, `.check-choice`, `.check-quiz__hint`, `.check-quiz__feedback` |
 | End-of-page cards | `.applet-feedback-card`, `.source-card` |
 | Accessibility | `.skip-link` (plus Bootstrap's `.visually-hidden`) |
 

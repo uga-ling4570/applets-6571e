@@ -1,4 +1,4 @@
-/* Only the smoothing controls, comparison charts, calculation and practice questions. */
+/* Only the smoothing controls, comparison charts and calculations. */
 .smoothing-app .stage-content { min-width: 0; font-size: 16px; }
 .smoothing-app .stage-content > p:first-child { margin-top: 0; }
 .alpha-controls { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 20px; align-items: end; }
@@ -17,15 +17,6 @@
 .smoothing-table thead th { background: var(--panel-alt); }
 .smoothing-table tfoot { font-weight: 700; }
 .smoothing-formula { font-family: "Merriweather Sans", sans-serif; overflow-wrap: anywhere; }
-.smoothing-quiz + .smoothing-quiz { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--border-strong); }
-.smoothing-quiz fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.smoothing-quiz legend { float: none; width: 100%; margin-bottom: 14px; font: 700 17px/1.6 "Merriweather Sans", sans-serif; }
-.smoothing-choice { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border-strong); border-radius: 6px; font: 16px/1.5 "Merriweather Sans", sans-serif; cursor: pointer; }
-.smoothing-choice:has(input:checked) { border-color: var(--olympic); background: #edf5f6; }
-.smoothing-choice input { width: 18px; height: 18px; flex: 0 0 18px; accent-color: var(--olympic); }
-.smoothing-choice:has(input:disabled) { cursor: default; }
-.smoothing-quiz-feedback { font: 16px/1.6 "Merriweather Sans", sans-serif; margin-bottom: 0; }
-.smoothing-quiz-feedback:not(:empty) { padding: 14px 16px; border: 1px solid var(--border-strong); border-left: 4px solid var(--olympic); border-radius: 0 6px 6px 0; background: var(--panel-alt); }
 @media (max-width: 760px) {
   .smoothing-table-hint { display: block; margin: 0 0 8px; }
   .smoothing-table-hint + .smoothing-table-scroll { margin-top: 0; }
