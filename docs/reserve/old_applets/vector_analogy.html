@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@300;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@300;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;700&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UGA Vector Analogy Tool</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global', fontFamily: "serif" }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root { --uga-red: #BA0C2F; --uga-black: #000000; }
+        body { background-color: #f4f4f4; padding: 2rem; font-family: "Merriweather", "Georgia", serif; }
+        h1, h2, h3, h4 { color: var(--uga-black); font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+
+        .uga-accent { color: var(--uga-red); font-weight: bold; }
+
+
+        .lesson-container, .app-wrapper {
+            max-width: 1000px; margin: 0 auto 2rem auto; background: white;
+            padding: 2rem; border-radius: 8px; border-left: 8px solid var(--uga-red);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .app-wrapper { border-left: none; border-top: 8px solid var(--uga-red); }
+
+        .app-interface {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        #canvas-scroll-box {
+            width: 700px;
+            height: 600px;
+            overflow: auto;
+            border: 1px solid #eee;
+            background: #fff;
+        }
+
+        #canvas-area canvas {
+          display: block;
+        }
+
+        #control-panel { 
+            width: 270px;
+            display: flex; 
+            flex-direction: column; 
+            gap: 15px; 
+            font-size: 1rem;   /* increase from default */
+        }
+
+        #control-panel input {
+            font-size: 1rem;   /* make text typed larger */
+        }
+        .btn-uga {
+            background: var(--uga-red);
+        }
+
+        .btn-uga {
+          color: white;
+          font-weight: bold;
+          border: none;
+          padding: 10px;
+          padding-left: 35px; /* make room for icon */
+          position: relative; /* for pseudo-element positioning */
+          display: inline-flex;
+          align-items: center;
+          gap: 8px; /* space between icon and text */
+      }
+
+      #compute-btn {
+          max-width: 220px;   /* prevents it from getting too wide */
+          width: 100%;        /* still fills available space up to max-width */
+          display: block;     /* ensures proper block alignment */
+          margin: 0 auto;     /* center if smaller than container */
+      }
+
+      /* Add the UGA gear as a background or SVG */
+      .btn-uga::before {
+          content: "";
+          position: absolute; /* overlay, doesn’t push text */
+          left: 6px;          /* adjust horizontal position */
+          top: 50%;           /* vertical centering */
+          transform: translateY(-50%); /* center vertically */
+          width: 24px;        /* desired icon width */
+          height: 24px;       /* desired icon height */
+          background-image: url('icons/Icon_Gears_W_MARCM.png'); /* official UGA gear icon URL */
+          background-size: contain;
+          background-repeat: no-repeat;
+          background-position: center;
+      }
+
+        .label-sm { font-size: 0.8rem; font-weight: bold; }
+
+        .sr-only {
+            position: absolute !important;
+            width: 1px !important;
+            height: 1px !important;
+            padding: 0 !important;
+            margin: -1px !important;
+            overflow: hidden !important;
+            clip: rect(0,0,0,0) !important;
+            white-space: nowrap !important;
+            border: 0 !important;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="text-center mb-4">
+    <h1 style="font-size: 1.4rem;">University of Georgia</h1>
+    <h2 class="text-muted small">Quantitative Linguistics Applets</h2>
+</div>
+
+<div class="lesson-container">
+    <h3 class="h4 mb-4">Activity: Vector Arithmetic and Semantic Analogies</h3>
+    
+    <div class="step-box">
+        <h5 class="uga-accent">Learning Objectives</h5>
+        <ul>
+            <li><b>Understand</b> vector addition and subtraction.</li>
+            <li><b>Visualize</b> vectors moving on a 2D grid.</li>
+            <li><b>Explain</b> how word vectors encode semantic analogies.</li>
+            <li><b>Predict</b> how analogies may be gained or lost when changing word vectors.</li>
+        </ul>
+    </div>
+
+        <div class="step-box">
+        <h5 class="uga-accent">Activity guide</h5>
+        <ol>
+            <li>Run Compute Analogy with the existing vectors. Discuss with your group what you notice.</li>
+            <li>Come up with a new set of vectors together. Predict what the result will be among your group.</li>
+            <li>Run Compute Analogy again. Does the result align with your prediction?</li>
+            <li>In general, under what condition do you think analogy will hold?</li>
+        </ol>
+    </div>
+
+</div>
+
+<div class="app-wrapper">
+    <div class="app-interface">
+        <div id="canvas-scroll-box">
+            <div id="canvas-area"></div>
+        </div>
+
+                <div id="control-panel"> </div>
+
+
+    </div>
+</div>
+
+
+<div class="lesson-container">
+    <div class="step-box">
+        <h4 class="uga-accent">Reflection & Discussion Questions</h4>
+        <ul>
+            <li>In Japanese, many words have honorific (polite) and non-honorific (non-polite) versions.
+              How might you use word vectors encoding analogies to discover gaps: Words that don't have
+            honorific and non-honorific versions? </li>
+            <li> Some honorific terms have multiple meanings, e.g. いただく itadaku means both 'receive' and 'eat/drink'.
+              How do you expect their vectors to look, compared to honorific terms that don't, e.g. おっしゃる osharu 'speak'?</li>
+            <li> Can you think of some ways in which word analogies encoded in word vectors may be socially harmful?</li>
+        </ul>
+    </div>
+</div>
+
+    <script type="text/javascript" src="script.js"></script>
+
+</body>
+</html>

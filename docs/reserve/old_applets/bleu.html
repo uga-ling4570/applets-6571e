@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@300;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@300;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;700&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UGA BLEU Score Analysis Tool</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        :root { --uga-red: #BA0C2F; --uga-black: #000000; --uni-blue: #0055A4; --bi-green: #00843D; }
+        body { background-color: #f4f4f4; padding: 2rem; font-family: "Merriweather", serif; }
+        
+        .lesson-container, .app-wrapper, .reflection-container { 
+            font-family: 'Merriweather', 'Georgia', 'Times New Roman', serif; 
+            max-width: 1000px; margin: 0 auto 2rem auto; background: white; 
+            padding: 2.5rem; border-radius: 8px; border-left: 8px solid var(--uga-red);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            font-size: 1.2rem;a
+        }
+        
+        .app-wrapper { border-left: none; border-top: 8px solid var(--uga-red); padding: 1.5rem; }
+
+        .app-interface { 
+            display: flex; 
+            flex-direction: row; /* Default: side-by-side */
+            gap: 30px; 
+            align-items: flex-start; 
+            justify-content: center; 
+        }        
+        #canvas-scroll-box { 
+            width: 700px; /* Increased from 640px */
+            height: 600px; /* Reduced to prevent page-level massive scrolling */
+            overflow: auto; 
+            border: 1px solid #eee; 
+            background: #fff; 
+            border-radius: 4px;
+            max-width: 100%;
+        }
+
+        /* Narrow the typing area */
+        #control-panel { 
+            width: 270px; /* Decreased from 320px */
+            display: flex; 
+            flex-direction: column; 
+            gap: 15px; 
+        }
+        @media (max-width: 992px) {
+            .app-interface {
+                flex-direction: column; /* Flip to top-bottom */
+                align-items: center;
+            }
+            #control-panel {
+                width: 100%; /* Take full width on mobile */
+                order: -1;   /* Forces inputs to appear ABOVE the canvas */
+            }
+            #canvas-scroll-box {
+                width: 100%;
+                height: 450px;
+            }
+        }
+
+        h1, h2, h3, h4 { color: var(--uga-black); font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        .uga-accent { color: var(--uga-red); font-weight: bold; }
+        .step-box { background: #fdfdfd; border: 1px solid #eee; padding: 15px; border-radius: 5px; margin-bottom: 1rem; }
+        
+        .spoiler { 
+            background: #ccc; color: #ccc; cursor: pointer; 
+            padding: 2px 6px; border-radius: 3px; transition: background 0.3s;
+            user-select: none;
+        }
+        .spoiler:active, .spoiler.revealed { background: #f8f8f8; color: var(--uga-red); user-select: text; }
+
+        .label-sm { font-family: sans-serif; font-weight: bold; font-size: 0.85rem; color: #444; }
+        .char-count { font-family: sans-serif; font-size: 0.75rem; text-align: right; margin-top: -10px; font-weight: bold; }
+        
+        .btn-uga { background: var(--uga-red); color: white; font-weight: 900; border: none; padding: 14px; border-radius: 4px; }
+        .btn-uga:hover { background: var(--uga-black); }
+        .btn-reset { background: #666; color: white; border: none; padding: 10px; border-radius: 4px; font-weight: bold; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="text-center mb-4">
+    <h1 style="font-size: 1.4rem;">University of Georgia</h1>
+    <h2 class="text-muted small">Quantitative Linguistics Webapps</h2>
+</div>
+
+<div class="lesson-container">
+    <h3 class="h4 mb-4">Activity: Evaluating Text Summarization with BLEU scores</h3>
+    
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h5 class="uga-accent">Learning Objectives</h5>
+            <ul class="small">
+                <li><strong>Calculate</strong> unigram ($p_1$) and bigram ($p_2$) precision and verify results using the applet.</li>
+                <li><strong>Explain</strong> why synonyms result in a score of zero despite being semantically accurate.</li>
+                <li><strong>Evaluate</strong> the impact of word order on bigram precision and overall fluency.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="step-box">
+                <strong class="uga-accent">1. Source Text</strong><br>
+                <p class="small mb-0 mt-2">"Coral reefs are diverse underwater ecosystems held together by calcium carbonate structures. They provide a home for at least 25% of all marine species. However, rising ocean temperatures caused by climate change are now threatening their survival."</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="step-box">
+                <strong class="uga-accent">2. Task & Reference</strong><br>
+                <p class="small mt-2">Imagine you are the text summarizer system. Summarize the source in 1 sentence. Type it in the 'Your Summary' box below.<br>
+                <strong>Limit:</strong> 40 characters.<br><br>
+                <strong>Reference Sentence:</strong> <br>
+                <span class="spoiler" onclick="this.classList.toggle('revealed')">Climate change threatens coral reefs.</span><br>
+                <small class="text-muted italic">(Click to reveal after you've written your own summary, then put this in 'Reference sentence'!)</small></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="app-wrapper">
+    <div class="app-interface">
+        <div id="canvas-scroll-box">
+            <div id="canvas-area"></div>
+        </div>
+
+        <div id="control-panel">
+            <div class="label-sm"><label for="ref-input">REFERENCE SENTENCE:</label></div>
+            <input type="text" id="ref-input" class="form-control" placeholder="Reveal and paste reference here...">
+            
+            <div class="label-sm mt-2"><label for="gen-input">YOUR SUMMARY:</label></div>
+            <input type="text" id="gen-input" class="form-control" placeholder="Type your version first..." maxlength="100">
+            <div id="char-counter" class="char-count text-muted">0 / 40</div>
+            
+            <button id="calc-btn" class="btn-uga mt-2">CALCULATE BLEU</button>
+            <button id="reset-btn" class="btn-reset">RESET / CLEAR ALL</button>
+            
+            <div id="math-output" class="mt-3 p-3 border rounded bg-light">
+                <p class="text-muted small italic mb-0">Enter text to see results...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="reflection-container">
+    <h5 class="uga-accent mb-3">Reflection & Discussion Guide</h5>
+    
+    <div class="alert alert-secondary small mb-4">
+        <strong class="uga-accent">Collaborative Workshop Mode:</strong><br>
+        <p>In each group <strong>one student</strong> chooses a new paragraph from a news article and writes their own "Gold Standard" reference sentence (keep it hidden!). 
+        <strong>Other students</strong> compete to write the summary that gets the highest BLEU score against Student A's reference.</p>
+
+        <em>Reflection question: Did the "winner" actually write a better summary, or did they just guess Student A's vocabulary?</em>
+    </div>
+    <div class="row small text-muted">
+        <div class="col-md-4 border-end">
+            <strong class="text-dark">The Synonym Penalty:</strong> If a peer uses a perfect synonym that wasn't in your reference, their score drops. Is BLEU measuring <em>meaning</em> or <em>matching</em>?
+        </div>
+        <div class="col-md-4 border-end">
+            <strong class="text-dark">Human Subjectivity:</strong> Swap roles. How much did the BLEU score change when the reference sentence was written by a different person?
+        </div>
+        <div class="col-md-4">
+            <strong class="text-dark">Metric Gaming:</strong> Can you write a sentence that makes no sense grammatically but still gets a high $p_1$ score? What does this say about using BLEU alone?
+        </div>
+    </div>
+</div>>
+
+<script>
+let labels = {
+  v1: "v₁",
+  v2: "v₂",
+  v3: "v₃",
+  v4: "v₄"
+};
+let state = "IDLE", timer = 0, currentIndex = 0;
+let matches = { unigrams: {}, bigrams: {} }, counts = { uniMatch: 0, uniTotal: 0, biMatch: 0, biTotal: 0 };
+let mathRendered = false;
+const UNI_CLR = '#0055A4', BI_CLR = '#00843D', UGA_RED = '#BA0C2F';
+
+function setup() {
+    let cnv = createCanvas(645, 660); 
+    textFont('Merriweather Sans');
+    cnv.parent('canvas-area');
+    select('#calc-btn').mousePressed(startSimulation);
+    select('#reset-btn').mousePressed(resetApp);
+}
+
+function resetApp() {
+    state = "IDLE"; mathRendered = false;
+    select('#gen-input').value('');
+    select('#ref-input').value('');
+    select('#math-output').html('<p class="text-muted small italic mb-0">Enter text to see results...</p>');
+    matches = { unigrams: {}, bigrams: {} };
+    counts = { uniMatch: 0, uniTotal: 0, biMatch: 0, biTotal: 0 };
+}
+
+function startSimulation() {
+    if (!select('#gen-input').value() || !select('#ref-input').value()) {
+        alert("Please provide both your summary and the reference sentence.");
+        return;
+    }
+    state = "ANIMATING_UNI"; currentIndex = 0; timer = 0;
+    matches = { unigrams: {}, bigrams: {} };
+    counts = { uniMatch: 0, uniTotal: 0, biMatch: 0, biTotal: 0 };
+    select('#math-output').html('<p class="uga-accent small italic mb-0">Analyzing n-grams...</p>');
+    mathRendered = false;
+}
+
+function draw() {
+    background(255);
+    textFont('sans-serif'); // Forces p5 to match the Bootstrap look
+    let genVal = select('#gen-input').value();
+    let refVal = select('#ref-input').value();
+    
+    select('#char-counter').html(genVal.length + " / 40").style('color', genVal.length > 40 ? UGA_RED : '#666');
+
+    // Clean punctuation and split into words
+    let cleanRef = refVal.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
+    let cleanGen = genVal.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
+
+    let refWords = cleanRef.split(/\s+/).filter(w => w);
+    let genWords = cleanGen.split(/\s+/).filter(w => w);
+
+    let tableStart = 180; 
+
+    drawHeaders(refWords, genWords);
+    if (state !== "IDLE") runLogic(refWords, genWords);
+
+    // Pass the starting Y to the tables
+    drawTables(tableStart);
+    
+    if (state === "FINISHED" && !mathRendered) updateMath();
+}
+
+function drawHeaders(ref, gen) {
+    push(); translate(30, 40);
+    push(); 
+    textFont('Merriweather Sans');
+    translate(30, 40);
+    textAlign(LEFT, TOP);
+
+    fill(0); textStyle(BOLD); textSize(20); text("N-Gram Precision Analysis Webapp", 0, 0);
+    
+    textSize(14); textStyle(BOLD); fill(100); 
+    text("REF:", 0, 40);
+    
+    let refY = 40;
+    textStyle(NORMAL); 
+    fill(60);
+    text(ref.join(" "), 45, refY, 540); 
+
+    stroke(220); // Slightly darker grey for better visibility
+    strokeWeight(1);
+    line(0, 100, 600, 100); 
+    noStroke();
+
+    let genY = 65;
+    textSize(14); 
+    textStyle(BOLD); 
+    fill(0); 
+    textAlign(LEFT, TOP);
+    text("GEN:", 0, genY);
+    
+
+    let xOff = 45;
+    for (let i = 0; i < gen.length; i++) {
+        let active = (state=="ANIMATING_UNI" && i==currentIndex) || (state=="ANIMATING_BI" && (i==currentIndex||i==currentIndex+1));
+        if (active && state!="FINISHED") { fill(UGA_RED); textStyle(BOLD); } 
+        else { fill(60); textStyle(NORMAL); }
+
+        textAlign(LEFT, TOP); 
+        text(gen[i] + " ", xOff, genY); 
+        xOff += textWidth(gen[i] + " ");
+    }
+    pop();
+}
+
+function runLogic(ref, gen) {
+    if (state === "FINISHED") return;
+    timer++;
+    if (timer % 15 === 1) {
+        if (state === "ANIMATING_UNI" && currentIndex < gen.length) {
+            let w = gen[currentIndex]; if (ref.includes(w)) { matches.unigrams[w] = (matches.unigrams[w]||0)+1; counts.uniMatch++; }
+        } else if (state === "ANIMATING_BI" && currentIndex < gen.length - 1) {
+            let b = gen[currentIndex] + " " + gen[currentIndex+1]; if (ref.join(" ").includes(b)) { matches.bigrams[b] = (matches.bigrams[b]||0)+1; counts.biMatch++; }
+        }
+    }
+    if (timer % 15 === 0) {
+        if (state === "ANIMATING_UNI") {
+            currentIndex++; if (currentIndex >= gen.length) { state = "ANIMATING_BI"; currentIndex = 0; counts.uniTotal = gen.length; }
+        } else if (state === "ANIMATING_BI") {
+            currentIndex++; if (currentIndex >= gen.length - 1) { state = "FINISHED"; counts.biTotal = Math.max(0, gen.length-1); }
+        }
+    }
+}
+
+function drawTables(startY) {
+    textFont('Merriweather Sans');
+    fill(0);
+    drawSect(30, startY, "Unigram Tally (p1)", matches.unigrams, 110, 50, 3, UNI_CLR);
+    
+    let uniRows = Math.ceil(Object.keys(matches.unigrams).length / 3);
+    let uniHeight = (uniRows * 35) + 70; 
+
+    let biStart = startY + uniHeight + 30;
+    drawSect(30, biStart, "Bigram Tally (p2)", matches.bigrams, 180, 50, 2, BI_CLR);
+}
+function drawSect(x, y, t, d, w1, w2, cols, clr) {
+    push(); translate(x, y); textAlign(LEFT, BASELINE);
+    fill(clr); textStyle(BOLD); textSize(17); text(t, 0, 0);
+    let gridY = 10, rowH = 35;
+    for(let c=0; c<cols; c++) {
+        let cx = c*(w1+w2+12);
+        stroke(0); fill(clr); rect(cx, gridY, w1, rowH); rect(cx+w1, gridY, w2, rowH);
+        noStroke(); fill(255); textSize(13); textAlign(CENTER, CENTER);
+        text("N-Gram", cx+w1/2, gridY+rowH/2); text("Count", cx+w1+w2/2, gridY+rowH/2);
+    }
+    let keys = Object.keys(d);
+    for(let i=0; i<keys.length; i++) {
+        let col = i%cols, row = Math.floor(i/cols)+1, cx = col*(w1+w2+12), cy = gridY+(row*rowH);
+        stroke(200); fill(255); rect(cx, cy, w1, rowH); rect(cx+w1, cy, rowH); rect(cx+w1, cy, w2, rowH);
+        noStroke(); fill(0); textStyle(NORMAL); textSize(13); textAlign(LEFT, CENTER);
+        text(keys[i], cx+5, cy+rowH/2); textAlign(CENTER); text(d[keys[i]], cx+w1+w2/2, cy+rowH/2);
+    }
+    pop();
+}
+
+function updateMath() {
+    let p1 = counts.uniMatch / (counts.uniTotal || 1), p2 = counts.biMatch / (counts.biTotal || 1), bleu = Math.sqrt(p1 * p2);
+    select('#math-output').html(`
+        <div class="uga-accent small mb-2">FINAL CALCULATION</div>
+        <div class="small mb-1">\\( \\color{${UNI_CLR}}{p_1} = \\frac{${counts.uniMatch}}{${counts.uniTotal}} = ${p1.toFixed(3)} \\)</div>
+        <div class="small mb-2">\\( \\color{${BI_CLR}}{p_2} = \\frac{${counts.biMatch}}{${counts.biTotal}} = ${p2.toFixed(3)} \\)</div>
+        <div class="h5 mt-2 mb-0"><b>BLEU: \\( \\sqrt{\\color{${UNI_CLR}}{p_1} \\cdot \\color{${BI_CLR}}{p_2}} \\) = <span style="color:${UGA_RED}">${bleu.toFixed(4)}</span></b></div>
+    `);
+    mathRendered = true; MathJax.typesetPromise();
+}
+</script>
+</body>
+</html>

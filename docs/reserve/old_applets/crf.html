@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Viterbi: Corrected Normalization Duel</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { font-family: sans-serif; margin: 20px; background: #f4f7f6; justify-content: center; }
+        .container { width: 1100px; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .layout { display: flex; gap: 30px; }
+        .sidebar { width: 360px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #e0e0e0; }
+        .controls { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .control-group { display: flex; flex-direction: column; background: #fafafa; padding: 8px; border-radius: 6px; border: 1px solid #eee; }
+        label { font-size: 0.65rem; font-weight: 800; color: #444; text-transform: uppercase; margin-bottom: 4px; }
+        input { padding: 6px; border: 1px solid #ccc; border-radius: 4px; font-family: 'Courier New', monospace; font-weight: bold; }
+        #canvas-holder { border: 1px solid #ddd; border-radius: 8px; background: white; cursor: crosshair; }
+        .math-box { font-family: 'Courier New', monospace; font-size: 0.85rem; background: #1a1a1a; color: #00ff00; padding: 15px; border-radius: 6px; line-height: 1.5; }
+        .prob-val { color: #ff7675; font-weight: bold; font-size: 1.1rem; }
+        .score-val { color: #74b9ff; font-weight: bold; font-size: 1.1rem; }
+    </style>
+        <style>
+        :root { --uga-red: #BA0C2F; --uga-black: #000000; --uni-blue: #0055A4; --bi-green: #00843D; }
+        body { background-color: #f4f4f4; padding: 2rem; font-family: "Merriweather", serif; }
+        
+        .lesson-container, .app-wrapper, .reflection-container { 
+            font-family: 'Merriweather', 'Georgia', 'Times New Roman', serif; 
+            max-width: 1100px; margin: 0 auto 2rem auto; background: white; 
+            padding: 2.5rem; border-radius: 8px; border-left: 8px solid var(--uga-red);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            font-size: 1.2rem;
+        }
+        
+        .app-wrapper { border-left: none; border-top: 8px solid var(--uga-red); padding: 1.5rem; }
+
+        .app-interface { 
+            display: flex; 
+            flex-direction: row; /* Default: side-by-side */
+            gap: 30px; 
+            align-items: flex-start; 
+            justify-content: center; 
+        }        
+        #canvas-scroll-box { 
+            width: 700px; /* Increased from 640px */
+            height: 600px; /* Reduced to prevent page-level massive scrolling */
+            overflow: auto; 
+            border: 1px solid #eee; 
+            background: #fff; 
+            border-radius: 4px;
+            max-width: 100%;
+        }
+
+        /* Narrow the typing area */
+        #control-panel { 
+            width: 270px; /* Decreased from 320px */
+            display: flex; 
+            flex-direction: column; 
+            gap: 15px; 
+        }
+        @media (max-width: 992px) {
+            .app-interface {
+                flex-direction: column; /* Flip to top-bottom */
+                align-items: center;
+            }
+            #control-panel {
+                width: 100%; /* Take full width on mobile */
+                order: -1;   /* Forces inputs to appear ABOVE the canvas */
+            }
+            #canvas-scroll-box {
+                width: 100%;
+                height: 450px;
+            }
+        }
+
+        h1, h2, h3, h4 { color: var(--uga-black); font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        .uga-accent { color: var(--uga-red); font-weight: bold; }
+        .step-box { background: #fdfdfd; border: 1px solid #eee; padding: 15px; border-radius: 5px; margin-bottom: 1rem; }
+        
+        .spoiler { 
+            background: #ccc; color: #ccc; cursor: pointer; 
+            padding: 2px 6px; border-radius: 3px; transition: background 0.3s;
+            user-select: none;
+        }
+        .spoiler:active, .spoiler.revealed { background: #f8f8f8; color: var(--uga-red); user-select: text; }
+
+        .label-sm { font-family: sans-serif; font-weight: bold; font-size: 0.85rem; color: #444; }
+        .char-count { font-family: sans-serif; font-size: 0.75rem; text-align: right; margin-top: -10px; font-weight: bold; }
+        
+        .btn-uga { background: var(--uga-red); color: white; font-weight: 900; border: none; padding: 14px; border-radius: 4px; }
+        .btn-uga:hover { background: var(--uga-black); }
+        .btn-reset { background: #666; color: white; border: none; padding: 10px; border-radius: 4px; font-weight: bold; margin-top: 5px; }
+    </style>
+
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global', fontFamily: "serif" }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+</head>
+<body>
+
+<div class="text-center mb-4">
+    <h1 style="font-size: 1.4rem;">University of Georgia</h1>
+    <h2 class="text-muted small">Quantitative Linguistics Webapps</h2>
+</div>
+
+<div class="lesson-container">
+    <h2 class="h4 mb-4">MEMM vs CRF: Label Bias Viterbi</h2>
+
+    Some points to note:
+    <ul>
+        <li><i>Energy</i> is the CRF terminology for what we've been calling <i>evidence</i> in class.</li>
+        <li>Try modifying each control. Which ones can tip the scales for MEMM to get the right answer?</li>
+    </ul>
+</div>
+
+    
+<div class="app-wrapper">
+    <div class="app-interface">
+    <div class="layout">
+        <div style="flex: 1;">
+            <div class="controls">
+                <div class="control-group"><label>Emiss: "old" = Adj (Garden)</label><input type="number" id="e_old_adj" value="3.0" step="0.5"></div>
+                <div class="control-group"><label>Emiss: "old" = Noun (Correct)</label><input type="number" id="e_old_n" value="1.0" step="0.5"></div>
+                <div class="control-group"><label>Trans: Adj &rarr; N (Garden)</label><input type="number" id="t_adj_n" value="2.0" step="0.5"></div>
+                <div class="control-group"><label>Trans: N &rarr; V (Correct)</label><input type="number" id="t_n_v" value="0.5" step="0.5"></div>
+                <div class="control-group"><label>Trans: N &rarr; Det (The Trap)</label><input type="number" id="t_n_det" value="-6.0" step="1"></div>
+                <div class="control-group"><label>Trans: V &rarr; Det (The Exit)</label><input type="number" id="t_v_det" value="2.0" step="1"></div>
+            </div>
+                
+            <div id="canvas-holder"></div>
+        </div>
+
+        <div class="sidebar">
+            <h4>Viterbi Calculation Probe</h4>
+            <div id="hover-content"><p>Hover over a path to see the <strong>$e^x / \sum e^x$</strong> normalization in action.</p></div>
+            <div id="math-display" class="math-box" style="display:none;"></div>
+        </div>
+    </div>
+    </div>
+</div>
+
+<script>
+let words = ["The", "old", "man", "the", "boat"];
+let tags = ["Det", "Adj", "N", "V"];
+let margin = 60, xStep, yStep;
+
+function setup() {
+    let cnv = createCanvas(660, 380);
+    cnv.parent('canvas-holder');
+    xStep = (width - margin * 2) / (words.length - 1);
+    yStep = (height - margin * 2) / (tags.length - 1);
+}
+
+function draw() {
+    background(255);
+    const w = getWeights();
+
+    // Defined Paths
+    let pG = [0, 1, 2, 0, 2]; // Garden: Det-Adj-N-Det-N
+    let pC = [0, 2, 3, 0, 2]; // Correct: Det-N-V-Det-N
+
+    // --- Viterbi Math ---
+    // MEMM (Product of Local Probs)
+    let m0G = 1.0; let m0C = 1.0; 
+    let m1G = Math.exp(w.eOldAdj) / (Math.exp(w.eOldAdj) + Math.exp(w.eOldN));
+    let m1C = Math.exp(w.eOldN) / (Math.exp(w.eOldAdj) + Math.exp(w.eOldN));
+    
+    // Step 2: "man" (Assuming Emis man=N is 4.0, man=V is -1.0)
+    let scoreGN = w.tAdjN + 4.0; let scoreGV = -5.0 - 1.0; // Garden path options
+    let m2G = m1G * (Math.exp(scoreGN) / (Math.exp(scoreGN) + Math.exp(scoreGV)));
+
+    let scoreCN = -5.0 + 4.0; let scoreCV = w.tNV - 1.0; // Correct path options
+    let m2C = m1C * (Math.exp(scoreCV) / (Math.exp(scoreCV) + Math.exp(scoreCN)));
+
+    // Step 3: "the" (The trap)
+    let m3G = m2G * (Math.exp(w.tNDet + 8.0) / (Math.exp(w.tNDet + 8.0) + Math.exp(-5.0)));
+    let m3C = m2C * (Math.exp(w.tVDet + 8.0) / (Math.exp(w.tVDet + 8.0) + Math.exp(-5.0)));
+
+    // CRF (Sum of Logs)
+    let sG = w.eOldAdj + w.tAdjN + 4.0 + w.tNDet + 8.0;
+    let sC = w.eOldN + w.tNV - 1.0 + w.tVDet + 8.0;
+
+    drawTrellis();
+    
+    // Draw Paths
+    strokeWeight(3); stroke(220, 50, 50, 80); drawPath(pG);
+    strokeWeight(5); stroke(0, 123, 255, 180); 
+    drawPath(sC > sG ? pC : pG);
+
+    drawNodes();
+    checkHover(w, pG, pC, sC > sG);
+}
+
+function getWeights() {
+    return {
+        eOldAdj: parseFloat(document.getElementById('e_old_adj').value),
+        eOldN: parseFloat(document.getElementById('e_old_n').value),
+        tAdjN: parseFloat(document.getElementById('t_adj_n').value),
+        tNV: parseFloat(document.getElementById('t_n_v').value),
+        tNDet: parseFloat(document.getElementById('t_n_det').value),
+        tVDet: parseFloat(document.getElementById('t_v_det').value),
+        theDet: 8.0
+    };
+}
+
+function drawTrellis() {
+    stroke(245); strokeWeight(1);
+    for(let i=0; i<4; i++) for(let j=0; j<4; j++) for(let k=0; k<4; k++)
+        line(margin+i*xStep, margin+j*yStep, margin+(i+1)*xStep, margin+k*yStep);
+}
+
+function drawNodes() {
+    textAlign(CENTER, CENTER);
+    for(let i=0; i<5; i++) {
+        fill(150); noStroke(); textSize(12); text(words[i], margin+i*xStep, height-15);
+        for(let j=0; j<4; j++) {
+            fill(255); stroke(230); ellipse(margin+i*xStep, margin+j*yStep, 26, 26);
+            fill(0); noStroke(); textSize(9); text(tags[j], margin+i*xStep, margin+j*yStep);
+        }
+    }
+}
+
+function drawPath(idx) {
+    noFill(); beginShape();
+    for(let i=0; i<idx.length; i++) vertex(margin+i*xStep, margin+idx[i]*yStep);
+    endShape();
+}
+
+function checkHover(w, pg, pc, win) {
+    let found = false;
+    let pList = [pg]; if(win) pList.push(pc);
+    for(let i=0; i<4; i++) {
+        pList.forEach(p => {
+            let d = distToSeg(mouseX, mouseY, margin+i*xStep, margin+p[i]*yStep, margin+(i+1)*xStep, margin+p[i+1]*yStep);
+            if(d < 10) { found = true; showMath(i, p[i], p[i+1], w); }
+        });
+    }
+    if(!found) { document.getElementById('hover-content').style.display="block"; document.getElementById('math-display').style.display="none"; }
+}
+
+function showMath(step, s1, s2, w) {
+    document.getElementById('hover-content').style.display="none";
+    let math = document.getElementById('math-display');
+    math.style.display="block";
+    
+    let score1 = 0, score2 = 0;
+    if(step==0) { score1 = (s2==1?w.eOldAdj:w.eOldN); score2 = (s2==1?w.eOldN:w.eOldAdj); }
+    if(step==1) { // Normalizing between Noun and Verb for the word "man"
+        score1 = (s1==1 && s2==2) ? (w.tAdjN + 4.0) : (w.tNV - 1.0);
+        score2 = (s1==1 && s2==2) ? (-5.0 - 1.0) : (-5.0 + 4.0);
+    }
+    if(step==2) { score1 = (s1==2?w.tNDet:w.tVDet) + 8.0; score2 = -5.0; }
+
+    let prob = Math.exp(score1) / (Math.exp(score1) + Math.exp(score2));
+    math.innerHTML = `
+        <strong>${tags[s1]} &rarr; ${tags[s2]}</strong> ("${words[step+1]}")<br><hr>
+        Energy (T+E): ${score1.toFixed(1)}<br>
+        Competitor: ${score2.toFixed(1)}<br><br>
+        <span class="prob-val">MEMM Prob: ${prob.toFixed(4)}</span><br>
+        <span class="score-val">CRF Energy: ${score1.toFixed(1)}</span>
+    `;
+}
+
+function distToSeg(px, py, x1, y1, x2, y2) {
+    let l2 = dist(x1, y1, x2, y2)**2;
+    if(l2==0) return dist(px, py, x1, y1);
+    let t = Math.max(0, Math.min(1, ((px-x1)*(x2-x1) + (py-y1)*(y2-y1))/l2));
+    return dist(px, py, x1+t*(x2-x1), y1+t*(y2-y1));
+}
+</script>
+</body>
+</html>
