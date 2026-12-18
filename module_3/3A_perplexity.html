@@ -23,13 +23,13 @@
     <h4 class="uga-accent">Learning Objectives</h4>
     <ul>
       <li><strong>Compute</strong> perplexity from a model’s natural-log probabilities.</li>
-      <li><strong>Compare</strong> n-gram models on the same held-out sentence.</li>
+      <li><strong>Compare</strong> n-gram models on the same new sentence.</li>
     </ul>
     <h4 class="uga-accent">Background</h4>
-    <p>A model learns from training text. We test it on new text by asking how much probability it gave each word that actually appeared. Lower perplexity means better predictions on that test under the same scoring rules.</p>
+    <p>How would you finish “we study ___”? A language model learns from training sentences and gives each possible next word a probability <em>p</em> from 0 to 1. We test it on a sentence it never saw in training. <strong>Perplexity (PP)</strong> measures how surprising those words were. Lower is better on the same test.</p>
     <h4 class="uga-accent">Instructions</h4>
     <ol>
-      <li>Trace four predictions in the <a class="activity-link" href="#tutorial">tutorial</a>.</li>
+      <li>In the <a class="activity-link" href="#tutorial">tutorial</a>, select a word and read its probability. Choose <strong>Next step</strong> to see how the score builds up.</li>
       <li>Calculate a new score in the <a class="activity-link" href="#exercise">exercise</a>.</li>
       <li><a class="activity-link" href="#exploration">Explore</a> how training size and the length of the history affect the score.</li>
     </ol>
@@ -59,7 +59,7 @@
     </section>
     <section id="exercise" aria-labelledby="e-heading" hidden>
       <h3 id="e-heading" tabindex="-1">Calculate a score</h3>
-      <p>These probabilities come from a second test. Keep full precision between steps. Enter the exact whole number of predictions for M. For LL, mean loss and perplexity, answers within 0.005 of the exact value count as correct.</p>
+      <p>Work down the steps for a new test. Use the <strong>ln</strong> and <strong>eˣ</strong> keys on a scientific calculator. Keep full precision until you enter an answer. Enter M exactly as a whole number. Other answers can differ by up to 0.005.</p>
       <div class="pp-math" id="problem"></div>
       <ol id="answers"></ol>
       <form id="practice" novalidate>
@@ -75,14 +75,14 @@
     </section>
     <section id="exploration" aria-labelledby="x-heading" hidden>
       <h3 id="x-heading" tabindex="-1">Compare predictions on the same four words</h3>
-      <p>Test sentence <strong>“we study language together”</strong>. Pick one factor to vary. Each row below is a model trained here in your browser.</p>
+      <p>All models predict the same four words, <strong>“we study language together”</strong>. Start with model order <em>n</em>. A unigram (n = 1) ignores previous words. A bigram (n = 2) uses the last word and a trigram (n = 3) uses the last two. Then change the training size for your selected model.</p>
       <div class="pp-settings">
         <div class="field"><label for="vary">Change</label><select id="vary"><option value="order">Model order</option><option value="size">Training size</option></select></div>
         <div class="field" id="fixed-size"><label for="size">Fixed training set</label><select id="size"><option value="4">4 sentences</option><option value="8" selected>8 sentences</option><option value="16">16 sentences</option></select></div>
         <div class="field" id="fixed-order" hidden><label for="order">Fixed model order</label><select id="order"><option value="1">1 (unigram)</option><option value="2" selected>2 (bigram)</option><option value="3">3 (trigram)</option></select></div>
         <div class="field"><label for="alpha">Smoothing α for all rows</label><select id="alpha"><option value="0">0 (no smoothing)</option><option value="0.5" selected>0.5</option><option value="1">1 (add one)</option></select></div>
       </div>
-      <p class="pp-caption">Select a row to inspect its four predictions. Bars compare finite scores on the same scale. Shorter bars mean lower perplexity. An infinite score falls outside the scale.</p>
+      <p class="pp-caption">Which row has the lowest PP? Shorter bars mean lower scores. Select a row to inspect each prediction. If you see ∞ (infinity), try smoothing. It adds α (alpha) to the count for each possible next word.</p>
       <div id="comparison" role="group" aria-label="Models"></div>
       <p id="result" role="status"></p>
       <div id="event-list"></div>
@@ -91,7 +91,7 @@
         <p>Use the first 4, 8 or 16 sentences in order. Repeated sentences count again. Each word is one lowercase token. All eight possible words occur in the first four sentences. There are no unknown words.</p>
         <ol id="training"></ol>
         <p>Each sentence starts fresh with n − 1 start markers as history. Only words count as targets. We score all four test words once, with no end marker. Every model uses the same vocabulary and smoothing rule.</p>
-        <p>For a history h and next word w, p = (count(h, w) + α) / (count(h) + α × 8). A unigram uses all training tokens as its context total. Try the four-sentence trigram with α = 0, then try α = 0.5. <a href="3B_additive_smoothing.html#exploration-title">Investigate smoothing in Activity 3B</a>.</p>
+        <p>The history h is what the model looks back at. Count how often word w follows h, then divide by the total predictions after h. With smoothing, p = (count(h, w) + α) / (count(h) + α × 8). A unigram uses all training words as its total. Try the four-sentence trigram with α = 0, then try α = 0.5. <a href="3B_additive_smoothing.html#exploration-title">Investigate smoothing in Activity 3B</a>.</p>
       </details>
     </section>
     <div class="btn-row"><button id="reset" class="btn-reset">Reset activity</button><span role="status" id="reset-message"></span></div>
@@ -113,7 +113,7 @@
     <h4 class="uga-accent">Discussion questions</h4>
     <ol>
       <li>In the tutorial, which word contributes the largest loss? How can you tell from its probability?</li>
-      <li>Which histories cause a zero probability with four training sentences? What changes when you add data?</li>
+      <li>Use four training sentences and set α to 0. Which histories give a test word zero probability? What changes when you add data?</li>
       <li>What would you hold constant to compare two models fairly? Why might a longer context hurt?</li>
     </ol>
     <div class="reflection-notes field">
@@ -141,6 +141,6 @@
 <script defer src="../reflection-notes.js"></script>
 <script defer src="perplexity/score.js"></script>
 <script defer src="perplexity/models.js?v=20261218-2"></script>
-<script defer src="perplexity/applet.js?v=20261218-2"></script>
+<script defer src="perplexity/applet.js?v=20261218-3"></script>
 </body>
 </html>

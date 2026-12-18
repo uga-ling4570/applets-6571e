@@ -264,9 +264,29 @@
 
   var lastReply = null;
   var recognition = null;
-  var listening = false;
+  var stageTimer = null;
+  var speaking = null;
+
+  function finishListening(){
+    recognition = null;
+    micBtn.classList.remove("listening");
+    micLabel.textContent = "Tap to speak";
+    micLabel.classList.remove("active");
+  }
 
   function resetPipeline(keepStatus){
+    // Invalidate callbacks before abort/cancel, which may fire their own events.
+    clearTimeout(stageTimer);
+    if (recognition){
+      var previous = recognition;
+      finishListening();
+      if (previous.abort) previous.abort();
+      else previous.stop();
+    }
+    if (speaking){
+      speaking = null;
+      window.speechSynthesis.cancel();
+    }
     asrOut.innerHTML = '<span class="placeholder">Nothing captured yet — tap the mic and speak.</span>';
     nluOut.innerHTML = '<span class="placeholder">Waiting on a transcript.</span>';
     Array.prototype.forEach.call(dmBody.querySelectorAll("tr"), function(tr){ tr.classList.remove("matched"); });
@@ -283,17 +303,22 @@
     if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     var utter = new SpeechSynthesisUtterance(text);
+    speaking = utter;
     utter.rate = 1;
     utter.pitch = 1;
     ttsBars.classList.remove("hidden");
     ttsBtn.disabled = true;
     utter.onend = function(){
+      if (speaking !== utter) return;
+      speaking = null;
       ttsBars.classList.add("hidden");
       ttsBtn.disabled = false;
       setStageState(6, "done");
       statusText.textContent = "Done · reply spoken";
     };
     utter.onerror = function(){
+      if (speaking !== utter) return;
+      speaking = null;
       ttsBars.classList.add("hidden");
       ttsBtn.disabled = false;
     };
@@ -301,12 +326,13 @@
   }
 
   function runPipeline(transcript){
+    clearTimeout(stageTimer);
     // Stage 1: ASR result
     markDoneUpTo(1);
     asrOut.textContent = transcript;
     statusText.textContent = "Stage 1 · transcribed";
 
-    setTimeout(function(){
+    stageTimer = setTimeout(function(){
       // Stage 2: NLU
       markDoneUpTo(2);
       var intent = classify(transcript);
@@ -317,7 +343,7 @@
       nluOut.innerHTML = chips;
       statusText.textContent = "Stage 2 · intent + slot extracted";
 
-      setTimeout(function(){
+      stageTimer = setTimeout(function(){
         // Stage 3: Dialogue manager
         markDoneUpTo(3);
         Array.prototype.forEach.call(dmBody.querySelectorAll("tr"), function(tr){ tr.classList.remove("matched"); });
@@ -327,7 +353,7 @@
         }
         statusText.textContent = "Stage 3 · dialogue manager matched policy";
 
-        setTimeout(function(){
+        stageTimer = setTimeout(function(){
           // Stage 4: machine intent
           markDoneUpTo(4);
           if (intent){
@@ -337,7 +363,7 @@
           }
           statusText.textContent = "Stage 4 · machine intent selected";
 
-          setTimeout(function(){
+          stageTimer = setTimeout(function(){
             // Stage 5: NLG
             markDoneUpTo(5);
             var reply = null;
@@ -352,7 +378,7 @@
             lastReply = reply || nlgOut.textContent;
             statusText.textContent = "Stage 5 · reply generated";
 
-            setTimeout(function(){
+            stageTimer = setTimeout(function(){
               // Stage 6: TTS
               markDoneUpTo(6);
               ttsBtn.disabled = false;
@@ -368,18 +394,15 @@
   // ---------- ASR wiring ----------
   var SpeechRecognitionImpl = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-  if (!SpeechRecognitionImpl){
-    unsupportedNote.style.display = "block";
-    micBtn.disabled = true;
-    micLabel.textContent = "ASR unavailable";
-  } else {
-    recognition = new SpeechRecognitionImpl();
+  function startListening(){
+    var session = new SpeechRecognitionImpl();
+    recognition = session;
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.lang = "en-US";
 
     recognition.onstart = function(){
-      listening = true;
+      if (recognition !== session) return;
       micBtn.classList.add("listening");
       micLabel.textContent = "Listening…";
       micLabel.classList.add("active");
@@ -389,6 +412,7 @@
     };
 
     recognition.onresult = function(e){
+      if (recognition !== session) return;
       var interim = "";
       var final = "";
       for (var i = e.resultIndex; i < e.results.length; i++){
@@ -404,30 +428,35 @@
     };
 
     recognition.onerror = function(e){
-      listening = false;
-      micBtn.classList.remove("listening");
-      micLabel.textContent = "Tap to speak";
-      micLabel.classList.remove("active");
+      if (recognition !== session) return;
+      finishListening();
       statusText.textContent = "Mic error: " + (e.error || "unknown") + " — try again";
       setStageState(1, null);
     };
 
     recognition.onend = function(){
-      listening = false;
-      micBtn.classList.remove("listening");
-      micLabel.textContent = "Tap to speak";
-      micLabel.classList.remove("active");
+      if (recognition !== session) return;
+      finishListening();
     };
 
+    recognition.start();
+  }
+
+  if (!SpeechRecognitionImpl){
+    unsupportedNote.style.display = "block";
+    micBtn.disabled = true;
+    micLabel.textContent = "ASR unavailable";
+  } else {
     micBtn.addEventListener("click", function(){
-      if (listening){
+      if (recognition){
         recognition.stop();
         return;
       }
       resetPipeline(true);
       try{
-        recognition.start();
+        startListening();
       } catch(err){
+        finishListening();
         statusText.textContent = "Couldn't start mic: " + err.message;
       }
     });
@@ -438,8 +467,6 @@
   });
 
   resetBtn.addEventListener("click", function(){
-    if (listening && recognition) recognition.stop();
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     resetPipeline(false);
   });
 
