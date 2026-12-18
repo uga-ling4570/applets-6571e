@@ -90,7 +90,7 @@
     }
     .swatch-color { height: 52px; }
     .swatch-label { padding: 8px 10px; }
-    .swatch-label .name { font-weight: 700; display: block; }
+    .swatch-label code { font: inherit; color: inherit; background: transparent; padding: 0; }
     .swatch-label .hex { color: var(--muted); }
     .swatch-label .use { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.4; }
 
@@ -105,7 +105,7 @@
 
 <aside class="template-banner" aria-label="Template information">
     📎 This is a <strong>template</strong>, not a real activity. It exists to show instructors how
-    to build a new applet page. See <a href="https://github.com/uga-ling2150/applets/blob/main/conventions.md" style="color:#9fd6ff;" target="_blank" rel="noopener noreferrer">conventions.md</a> in the repo for the full written rules this page demonstrates.
+    to build a new applet page. See <a href="https://github.com/uga-ling4570/applets-6571e/blob/main/conventions.md" style="color:#9fd6ff;" target="_blank" rel="noopener noreferrer">conventions.md</a> in the repo for the full written rules this page demonstrates.
 </aside>
 
 
@@ -127,7 +127,7 @@
 
 <main id="main" tabindex="-1">
 
-<aside class="spec-callout" style="max-width:1000px; margin-left:auto; margin-right:auto;" aria-label="Convention note — landmarks">
+<div role="note" class="spec-callout" style="max-width:1000px; margin-left:auto; margin-right:auto;" aria-label="Convention note — landmarks">
     <span class="tag">Convention note — landmarks</span>
     Everything specific to <em>this page</em> — the lesson card, the interactive widget, the
     reflection guide — lives inside one <code>&lt;main&gt;</code>. There is exactly one
@@ -137,7 +137,7 @@
     is a <code>&lt;section&gt;</code> with <code>aria-labelledby</code> pointing at that section's
     own visible heading <code>id</code> — never a bare <code>&lt;div&gt;</code>, and never
     <code>aria-label</code> duplicating text that's already visible on screen.
-</aside>
+</div>
 
 <section class="lesson-container" aria-labelledby="activity-title">
     <h3 id="activity-title" class="h3 mb-4">Activity 0T: How This Applet Was Built</h3>
@@ -173,13 +173,13 @@
     </div>
 </section>
 
-<aside class="spec-callout" style="max-width:1000px; margin-left:auto; margin-right:auto;" aria-label="Convention note — no shrinking substantive text">
+<div role="note" class="spec-callout" style="max-width:1000px; margin-left:auto; margin-right:auto;" aria-label="Convention note — no shrinking substantive text">
     <span class="tag">Convention note — no shrinking substantive text</span>
     Learning Objectives, Instructions, and the Reflection &amp; Discussion Guide are course
     content the student is meant to read, same as Background — don't add <code>class="small"</code>
     to their lists or wrap it around them. If you want a lighter visual touch, that's what
     <code>uga-accent</code> headings and generous line-height already provide.
-</aside>
+</div>
 
 <section class="app-wrapper" aria-labelledby="applet-title">
 
@@ -190,14 +190,14 @@
     </div>
   </div>
 
-  <aside class="spec-callout" aria-label="Convention note — applet title">
+  <div role="note" class="spec-callout" aria-label="Convention note — applet title">
       <span class="tag">Convention note — applet title</span>
       The <code>&lt;h2 id="applet-title"&gt;</code> above lives inside <code>.hero</code>/
       <code>.hero-text</code>, both defined once in <code>style.css</code>. The
       <code>id</code> here must match the <code>aria-labelledby</code> on the
       <code>&lt;section class="app-wrapper"&gt;</code> that contains it — that's what gives a
       screen reader user a named landmark to jump straight to the interactive part of the page.
-  </aside>
+  </div>
 
   <div class="rack">
     <div class="stage active" id="tplStage1" data-stage="1">
@@ -250,7 +250,7 @@
     </div>
   </div>
 
-  <aside class="spec-callout" aria-label="Convention note — chat">
+  <div role="note" class="spec-callout" aria-label="Convention note — chat">
       <span class="tag">Convention note — chat</span>
       Every applet that shows a conversation uses the same look: <code>.chat-log</code> (an
       <code>&lt;ol role="log"&gt;</code>) holding <code>.chat-turn</code> items, with the role
@@ -266,7 +266,7 @@
       <code>.just-added</code> to ring a new turn, <code>.thinking</code> + <code>.thinking-dots</code>
       for "AI is typing", and <code>.chat-log--static</code> for a fixed example that shouldn't
       scroll. For an <em>editable</em> list of turns (5C), use the <code>.turn-row</code> pattern instead.
-  </aside>
+  </div>
 
   <ol id="tplChat" class="chat-log" aria-label="Conversation" tabindex="0"></ol>
   <p id="tplChatStatus" class="chat-status" role="status" aria-live="polite"></p>
@@ -281,28 +281,28 @@
     </div>
   </form>
 
-  <aside class="spec-callout" aria-label="Convention note — form fields">
+  <div role="note" class="spec-callout" aria-label="Convention note — form fields">
       <span class="tag">Convention note — form fields</span>
       Wrap a label and its control in <code>.field</code> and it gets the site look (13px bold
       Merriweather Sans label, 15px control text, 44px minimum height). Put explanatory text in
       <code>.field-hint</code>, mark optional labels with <code>.field-optional</code>, and show
       validation problems in <code>.error-text</code> with <code>role="alert"</code>. Lay fields
       out in a grid of your own; don't restyle the fields themselves.
-  </aside>
+  </div>
   <div class="field">
     <label for="tplSelect">Choose a starting point <span class="field-optional">(optional)</span></label>
     <select id="tplSelect"><option>An interview</option><option>An unclear reference</option></select>
     <p class="field-hint">A hint sits under the control; use it for what the field is for or where the data goes.</p>
   </div>
 
-  <aside class="spec-callout" aria-label="Convention note — buttons">
+  <div role="note" class="spec-callout" aria-label="Convention note — buttons">
       <span class="tag">Convention note — buttons</span>
       <code>.btn-uga</code>, <code>.btn-uga-dark</code>, <code>.btn-uga-outline</code>, and
       <code>.btn-reset</code> are all defined once in <code>style.css</code> (same font, size and
       44px touch target, whether the button sits in a card or in a <code>.stage-content</code>) —
       reuse them instead of inventing a page-local button style. Group them in
       <code>.btn-row</code>; a row whose buttons are all <code>hidden</code> takes no space.
-  </aside>
+  </div>
   <div class="btn-row">
     <button class="btn-uga" type="button" onclick="alert('Primary action — e.g. Run, Submit, Add.')">Primary (.btn-uga)</button>
     <button class="btn-uga-dark" type="button" onclick="alert('Secondary dark action.')">Dark (.btn-uga-dark)</button>
@@ -322,35 +322,35 @@
     <div class="palette-grid">
         <div class="swatch">
             <div class="swatch-color" style="background:var(--uga-red);"></div>
-            <div class="swatch-label"><span class="name">--uga-red</span><span class="hex">#ba0c2f</span><span class="use">Primary accent: buttons, the left border on every card, active/error states.</span></div>
+            <div class="swatch-label"><code>--uga-red: <span class="hex">#ba0c2f</span></code><span class="use">Primary accent: buttons, the left border on every card, active/error states.</span></div>
         </div>
         <div class="swatch">
             <div class="swatch-color" style="background:var(--olympic);"></div>
-            <div class="swatch-label"><span class="name">--olympic</span><span class="hex">#004e60</span><span class="use">"Done"/success-adjacent state (e.g. a completed stage).</span></div>
+            <div class="swatch-label"><code>--olympic: <span class="hex">#004e60</span></code><span class="use">"Done"/success-adjacent state (e.g. a completed stage).</span></div>
         </div>
         <div class="swatch">
             <div class="swatch-color" style="background:var(--hedges);"></div>
-            <div class="swatch-label"><span class="name">--hedges</span><span class="hex">#b4bd00</span><span class="use">Discussion-box tint. Text on it must stay dark (see contrast note below).</span></div>
+            <div class="swatch-label"><code>--hedges: <span class="hex">#b4bd00</span></code><span class="use">Discussion-box tint. Text on it must stay dark (see contrast note below).</span></div>
         </div>
         <div class="swatch">
             <div class="swatch-color" style="background:var(--uni-blue);"></div>
-            <div class="swatch-label"><span class="name">--uni-blue</span><span class="hex">#0055a4</span><span class="use">Used sparingly for a second categorical color (e.g. a speaker label).</span></div>
+            <div class="swatch-label"><code>--uni-blue: <span class="hex">#0055a4</span></code><span class="use">Used sparingly for a second categorical color (e.g. a speaker label).</span></div>
         </div>
         <div class="swatch">
             <div class="swatch-color" style="background:var(--sanford);"></div>
-            <div class="swatch-label"><span class="name">--sanford</span><span class="hex">#554f47</span><span class="use">Muted heading text inside a tinted box.</span></div>
+            <div class="swatch-label"><code>--sanford: <span class="hex">#554f47</span></code><span class="use">Muted heading text inside a tinted box.</span></div>
         </div>
         <div class="swatch">
             <div class="swatch-color" style="background:var(--panel-alt); border-bottom:1px solid var(--line);"></div>
-            <div class="swatch-label"><span class="name">--panel-alt</span><span class="hex">#f9f9f9</span><span class="use">Neutral surface for a stage-num circle, a glossary box, an inert control.</span></div>
+            <div class="swatch-label"><code>--panel-alt: <span class="hex">#f9f9f9</span></code><span class="use">Neutral surface for a stage-num circle, a glossary box, an inert control.</span></div>
         </div>
         <div class="swatch">
             <div class="swatch-color" style="background:var(--text);"></div>
-            <div class="swatch-label"><span class="name">--text</span><span class="hex">#1a1a1a</span><span class="use">Body text.</span></div>
+            <div class="swatch-label"><code>--text: <span class="hex">#1a1a1a</span></code><span class="use">Body text.</span></div>
         </div>
         <div class="swatch">
             <div class="swatch-color" style="background:var(--muted);"></div>
-            <div class="swatch-label"><span class="name">--muted</span><span class="hex">#555555</span><span class="use">Secondary text (sub-labels, hints, timestamps).</span></div>
+            <div class="swatch-label"><code>--muted: <span class="hex">#555555</span></code><span class="use">Secondary text (sub-labels, hints, timestamps).</span></div>
         </div>
     </div>
 
@@ -423,7 +423,7 @@
 
 <section class="reflection-container" aria-labelledby="reflection-title">
     <h3 id="reflection-title" class="uga-accent mb-3">Reflection &amp; Discussion Guide</h3>
-    <aside class="spec-callout" aria-label="Convention note — check your understanding">
+    <div role="note" class="spec-callout" aria-label="Convention note — check your understanding">
         <span class="tag">Convention note — check your understanding</span>
         Optional multiple-choice quick checks go here: first in the guide, before the discussion
         questions (which then get their own <code>&lt;h4&gt;Discussion questions&lt;/h4&gt;</code>), under an <code>&lt;h4 class="uga-accent"&gt;Check your understanding&lt;/h4&gt;</code>.
@@ -432,7 +432,7 @@
         All of its text inherits the card's font, so it looks <strong>exactly like the discussion
         questions below</strong> (same serif, size, weight and line height); don't set any font in page CSS. The feedback explains the
         answer whether it was right or wrong, and a Retry button replaces Check. 3B and 8C use exactly this.
-    </aside>
+    </div>
     <h4 class="uga-accent">Check your understanding</h4>
     <form id="quiz-1" class="check-quiz" novalidate>
         <fieldset id="quiz-1-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-1-question" aria-describedby="quiz-1-hint quiz-1-feedback">
@@ -445,7 +445,7 @@
         <div class="btn-row"><button id="quiz-1-check" class="btn-uga" type="submit">Check answer 1</button><button id="quiz-1-retry" class="btn-uga-outline" type="button" hidden>Retry question 1</button></div>
         <p id="quiz-1-feedback" class="check-quiz__feedback" role="status" aria-live="polite"></p>
     </form>
-    <aside class="spec-callout" aria-label="Convention note — reflection notes">
+    <div role="note" class="spec-callout" aria-label="Convention note — reflection notes">
         <span class="tag">Convention note — reflection notes</span>
         If students can write anything down, use the one standard box, exactly as below:
         <code>.reflection-notes</code> (also a <code>.field</code>), the fixed label "Write down your
@@ -456,14 +456,14 @@
         (include it with <code>&lt;script src="../reflection-notes.js" defer&gt;</code>). If the applet
         also lets students export their <em>work</em> (chat transcripts, rewrites, marker data), put that
         button in the applet card, not here. 5C, 7A and 7B all use exactly this.
-    </aside>
+    </div>
     <h4 class="uga-accent">Discussion questions</h4>
-    <aside class="spec-callout" aria-label="Convention note — reflection guide">
+    <div role="note" class="spec-callout" aria-label="Convention note — reflection guide">
         <span class="tag">Convention note — reflection guide</span>
         Always a plain <code>&lt;ol&gt;</code>, no tinted callout box, and never
         <code>class="small"</code> — this is the same weight of content as everything else on
         the page, just placed at the end, outside the interactive area.
-    </aside>
+    </div>
     <ol>
         <li>Which widget above would you reuse for your own activity, and which would you skip?</li>
         <li>Look at this file's source. Which parts are the reusable pattern, and which parts (the banner, the blue callouts, the divider lines) exist only to explain the pattern and should be deleted when you copy this file?</li>
@@ -488,7 +488,7 @@
         <h2 id="applet-feedback-heading">Help us improve this applet</h2>
         <a class="applet-feedback-card__tutorial" href="https://kaltura.uga.edu/media/t/1_bhor4qfq" target="_blank" rel="noopener noreferrer">New to GitHub? Watch the one-minute account setup guide <span class="visually-hidden">(opens in a new tab)</span></a>
       </div>
-      <a class="applet-feedback-card__button" href="https://github.com/uga-ling2150/applets/issues/new?template=applet-feedback.yml&amp;title=%5BApplet%20feedback%5D%20Activity%200T%3A%20How%20This%20Applet%20Was%20Built&amp;applet=Activity%200T%3A%20How%20This%20Applet%20Was%20Built&amp;source-url=https%3A%2F%2Fuga-ling2150.github.io%2Fapplets%2Ftemplate%2Fapplet_template.html" target="_blank" rel="noopener noreferrer">Report a problem or give feedback <span class="visually-hidden">(opens in a new tab)</span></a>
+      <a class="applet-feedback-card__button" href="https://github.com/uga-ling4570/applets-6571e/issues/new?template=applet-feedback.yml&amp;title=%5BApplet%20feedback%5D%20Activity%200T%3A%20How%20This%20Applet%20Was%20Built&amp;applet=Activity%200T%3A%20How%20This%20Applet%20Was%20Built&amp;source-url=https%3A%2F%2Fuga-ling4570.github.io%2Fapplets-6571e%2Ftemplate%2Fapplet_template.html" target="_blank" rel="noopener noreferrer">Report a problem or give feedback <span class="visually-hidden">(opens in a new tab)</span></a>
     </div>
 </section>
 <aside class="spec-callout" style="max-width:1000px; margin-left:auto; margin-right:auto;" aria-label="Convention note — feedback card (required)">

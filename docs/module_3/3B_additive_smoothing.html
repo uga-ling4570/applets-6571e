@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;0,800;1,400&family=Merriweather+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="../style.css">
-<link rel="stylesheet" href="additive-smoothing/applet.css">
+<link rel="stylesheet" href="additive-smoothing/applet.css?v=20261218-1">
 </head>
 <body class="page--responsive-cards page--compact-end">
 <a class="skip-link" href="#main">Skip to activity</a>
@@ -24,7 +24,7 @@
     <ul>
       <li><strong>Explain</strong> why a zero count produces a zero probability in maximum likelihood estimation.</li>
       <li><strong>Calculate</strong> smoothed probabilities, then use the original context total to reconstitute counts.</li>
-      <li><strong>Compare</strong> how different values of α change a probability distribution.</li>
+      <li><strong>Compare</strong> how different values of α change a distribution and its perplexity on the same test examples.</li>
     </ul>
     <h4 class="uga-accent">Background</h4>
     <p>A bigram model predicts the next word from the previous word. Maximum likelihood estimation (MLE) divides each word-pair count by the total count for that context. When the context has been observed, a word pair with a zero count receives MLE probability zero, even when it could occur.</p>
@@ -41,8 +41,7 @@
   <section class="app-wrapper smoothing-app" aria-labelledby="applet-title">
     <div class="hero hero--text-only">
       <div class="hero-text">
-        <h2 id="applet-title">Give unseen pairs <span>a chance</span></h2>
-        <p>How can a word pair get a probability if it never appeared in the sample?</p>
+        <h2 id="applet-title">How can an unseen pair get <span>a probability?</span></h2>
       </div>
     </div>
     <noscript><p class="error-text">Enable JavaScript to open the worked example, check calculations and adjust the model.</p></noscript>
@@ -116,6 +115,14 @@
           <h4 id="summary-title">4. Review all four words</h4>
           <div id="explore-summary"></div>
         </section>
+        <section class="explore-block" aria-labelledby="test-pairs-title">
+          <h4 id="test-pairs-title">5. Test the same two predictions</h4>
+          <p>Hold out two separate examples, <strong>study → language</strong> and <strong>study → meaning</strong>. We always score these two next words, even when you trace a different word above. Here M = 2 test events. N is the original training total for <em>study</em>.</p>
+          <p class="smoothing-formula">LL = ln Pα(language | study) + ln Pα(meaning | study).<br>PP = exp(−LL / M). Lower is better for these two predictions.</p>
+          <div id="pair-scores" role="group" aria-label="Choose an alpha to compare test perplexities"></div>
+          <p id="pair-detail" role="status" class="smoothing-insight"></p>
+          <p>Each comparison uses the current training counts and unrounded probabilities. Select an α above to retrace the calculation. These results describe one context only. <a class="activity-link" href="3A_perplexity.html#tutorial">Review perplexity in Activity 3A</a>.</p>
+        </section>
       </div>
       <details id="course-example" class="glossary-box">
         <summary class="summary--sentence-case">Why can add-one smoothing be too strong?</summary>
@@ -148,9 +155,9 @@
       <fieldset id="quiz-2-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-2-question" aria-describedby="quiz-2-hint quiz-2-feedback">
         <legend id="quiz-2-question">2. As α becomes very large, what does this four-word distribution approach?</legend>
         <p id="quiz-2-hint" class="check-quiz__hint">Choose one answer before checking this question.</p>
-        <label class="check-choice" for="convergence-zero"><input id="convergence-zero" type="radio" name="convergence" value="zero" required><span>Zero probability for every word</span></label>
-        <label class="check-choice" for="convergence-correct"><input id="convergence-correct" type="radio" name="convergence" value="correct" required><span>A uniform distribution: 25% for each word</span></label>
-        <label class="check-choice" for="convergence-winner"><input id="convergence-winner" type="radio" name="convergence" value="winner" required><span>100% probability for the most frequent word</span></label>
+        <label class="check-choice" for="convergence-zero"><input id="convergence-zero" type="radio" name="convergence" value="zero" required>The probability of every word approaches zero.</label>
+        <label class="check-choice" for="convergence-correct"><input id="convergence-correct" type="radio" name="convergence" value="correct" required>Each word approaches a probability of 25%.</label>
+        <label class="check-choice" for="convergence-winner"><input id="convergence-winner" type="radio" name="convergence" value="winner" required>The most frequent word approaches a probability of 100%.</label>
       </fieldset>
       <div class="btn-row"><button id="quiz-2-check" class="btn-uga" type="submit">Check answer 2</button><button id="quiz-2-retry" class="btn-uga-outline" type="button" hidden>Retry question 2</button></div>
       <p id="quiz-2-feedback" class="check-quiz__feedback" role="status" aria-live="polite"></p>
@@ -161,6 +168,7 @@
       <li>Compare meaning at α = 0 and α = 1. Why does an unseen pair receive a positive probability after smoothing?</li>
       <li>At α = 1, compare the observed, inflated and reconstituted counts for <strong>language</strong>. Why can its count increase in the first calculation while its share of the total falls?</li>
       <li>Try α = 10. How does the result illustrate the trade-off between preserving observed frequencies and giving unseen events a chance?</li>
+      <li>Keep the test words fixed. Why can increasing α improve their perplexity at first and hurt it later?</li>
     </ol>
     <div class="reflection-notes field">
       <label for="reflection">Write down your thoughts</label>
@@ -185,10 +193,12 @@
   <p>The smoothing formula and restaurant-corpus example follow Daniel Jurafsky and James H. Martin, <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf" target="_blank" rel="noopener noreferrer"><em>Speech and Language Processing</em>, Chapter 3, “N-gram Language Models” <span class="visually-hidden">(PDF, opens in a new tab)</span></a>. The restaurant example also appears in course Module 3.4. The tutorial and exercise examples were created for this activity.</p>
 </footer>
 <script src="../reflection-notes.js" defer></script>
-<script src="additive-smoothing/core.js" defer></script>
-<script src="additive-smoothing/views.js" defer></script>
-<script src="additive-smoothing/applet.js" defer></script>
-<script src="additive-smoothing/tutorial.js" defer></script>
-<script src="additive-smoothing/exercise.js" defer></script>
+<script src="additive-smoothing/core.js?v=20261218-1" defer></script>
+<script src="perplexity/score.js" defer></script>
+<script src="additive-smoothing/test-pairs.js?v=20261218-1" defer></script>
+<script src="additive-smoothing/views.js?v=20261218-1" defer></script>
+<script src="additive-smoothing/applet.js?v=20261218-1" defer></script>
+<script src="additive-smoothing/tutorial.js?v=20261218-1" defer></script>
+<script src="additive-smoothing/exercise.js?v=20261218-1" defer></script>
 </body>
 </html>

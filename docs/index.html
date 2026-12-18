@@ -24,7 +24,7 @@
         }
         .app-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
           gap: 16px;
         }
         .app-card {
@@ -83,21 +83,41 @@
                         <h3>VictoryXR Transcript Formatter</h3>
                         <p>Format transcripts from HoloTutor/VictoryXR.</p>
                     </div>
-                    <a href="helpers/victoryxr_transcript_formatter.html" class="btn-uga">Launch App</a>
+                    <a href="helpers/victoryxr_transcript_formatter.html" class="btn-uga" aria-label="Launch App — VictoryXR Transcript Formatter">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Whisper Transcript Formatter</h3>
                         <p>Format transcripts from Whisper.</p>
                     </div>
-                    <a href="helpers/whisper_transcript_formatter.html" class="btn-uga">Launch App</a>
+                    <a href="helpers/whisper_transcript_formatter.html" class="btn-uga" aria-label="Launch App — Whisper Transcript Formatter">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>oTranscribe Transcript Formatter</h3>
                         <p>Turn an oTranscribe .otr file into a table.</p>
                     </div>
-                    <a href="helpers/otr_transcript_formatter.html" class="btn-uga">Launch App</a>
+                    <a href="helpers/otr_transcript_formatter.html" class="btn-uga" aria-label="Launch App — oTranscribe Transcript Formatter">Launch App</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="week-section">
+            <h2>Module 2: Regular Expressions</h2>
+            <div class="app-grid">
+                <div class="app-card">
+                    <div>
+                        <h3>Filtering strings</h3>
+                        <p>Trace how a search controls which strings pass the filter. From LING 2200, V.A, Question 2.</p>
+                    </div>
+                    <a href="https://uga-ling2200.github.io/applets/part_V/V_A_Q2_Regex_Basics.html" class="btn-uga" aria-label="Launch App — Filtering strings in LING 2200">Launch App</a>
+                </div>
+                <div class="app-card">
+                    <div>
+                        <h3>Greedy and lazy quantifiers</h3>
+                        <p>Compare the spans matched by two quantifiers on the same input. From LING 2200, V.B, Question 1.</p>
+                    </div>
+                    <a href="https://uga-ling2200.github.io/applets/part_V/V_B_Q1_Greedy_Lazy.html" class="btn-uga" aria-label="Launch App — Greedy and lazy quantifiers in LING 2200">Launch App</a>
                 </div>
             </div>
         </section>
@@ -107,10 +127,24 @@
             <div class="app-grid">
                 <div class="app-card">
                     <div>
+                        <h3>Perplexity</h3>
+                        <p>Trace four predictions from log probabilities to perplexity. Compare model orders and training sets on the same sentence.</p>
+                    </div>
+                    <a href="module_3/3A_perplexity.html" class="btn-uga" aria-label="Launch App — Activity 3A: Perplexity">Launch App</a>
+                </div>
+                <div class="app-card">
+                    <div>
                         <h3>Additive smoothing</h3>
                         <p>Compare unsmoothed and add-α probabilities to see how unseen events receive probability and how smoothing changes a distribution.</p>
                     </div>
-                    <a href="module_3/3B_additive_smoothing.html" class="btn-uga" aria-label="Launch Activity 3B: Additive Smoothing">Launch App</a>
+                    <a href="module_3/3B_additive_smoothing.html" class="btn-uga" aria-label="Launch App — Activity 3B: Additive Smoothing">Launch App</a>
+                </div>
+                <div class="app-card">
+                    <div>
+                        <h3>Backoff and interpolation</h3>
+                        <p>Compare how different methods share probability between seen and unseen words. Save your progress and resume later.</p>
+                    </div>
+                    <a href="module_3/3C_backoff_interpolation.html" class="btn-uga" aria-label="Launch App — Activity 3C: Backoff and Interpolation">Launch App</a>
                 </div>
             </div>
         </section>
@@ -123,7 +157,14 @@
                         <h3>Tokenisation across languages</h3>
                         <p>Train a small BPE tokenizer with different language balances and compare how the same sentences are split.</p>
                     </div>
-                    <a href="module_4/4A_tokenisation_across_languages.html" class="btn-uga" aria-label="Launch Activity 4A: Tokenisation across languages">Launch App</a>
+                    <a href="module_4/4A_tokenisation_across_languages.html" class="btn-uga" aria-label="Launch App — Activity 4A: Tokenisation across languages">Launch App</a>
+                </div>
+                <div class="app-card">
+                    <div>
+                        <h3>Viterbi tokenisation</h3>
+                        <p>Connect each arc to its cost, trace the least expensive path and change a cost to see where word boundaries move.</p>
+                    </div>
+                    <a href="module_4/viterbi_tokenisation.html" class="btn-uga" aria-label="Launch App — Viterbi Tokenisation">Launch App</a>
                 </div>
             </div>
         </section>
@@ -136,14 +177,14 @@
                         <h3>Mini-applet: RNN decoding</h3>
                         <p>See how decoder RNNs generate language.</p>
                     </div>
-                    <a href="module_8/8A_RNN_decoder.html" class="btn-uga">Launch App</a>
+                    <a href="module_8/8A_RNN_decoder.html" class="btn-uga" aria-label="Launch App — Mini-applet: RNN decoding">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Evaluating summaries with BLEU</h3>
                         <p>Score a partner's summary by counting the words and word pairs it shares with a reference.</p>
                     </div>
-                    <a href="module_8/8C_bleu.html" class="btn-uga" aria-label="Launch Activity 8C: Evaluating Summaries with BLEU">Launch App</a>
+                    <a href="module_8/8C_bleu.html" class="btn-uga" aria-label="Launch App — Activity 8C: Evaluating Summaries with BLEU">Launch App</a>
                 </div>
             </div>
         </section>
@@ -156,42 +197,42 @@
                         <h3>Under the hood</h3>
                         <p>Look at how conversations are represented by computers.</p>
                     </div>
-                    <a href="module_9/9A_tokens.html" class="btn-uga" aria-label="Launch Activity 9A: Under the Hood">Launch App</a>
+                    <a href="module_9/9A_tokens.html" class="btn-uga" aria-label="Launch App — Activity 9A: Under the Hood">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>LLM parameter size</h3>
-                        <p>Compare LLMs of different parameter size. [Coming Soon]</p>
+                        <p>Compare responses from three language models of different sizes. Requires WebGPU.</p>
                     </div>
-                    <a href="https://alive-tricky-business.anvil.app/" class="btn-uga">Launch App</a>
+                    <a href="https://uga-ling2150.github.io/applets/week_3/2B_compare_language_models.html" class="btn-uga" aria-label="Launch App — LLM parameter size">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Mini-applet: Transformer decoding</h3>
                         <p>See how decoder-only transformers generate language.</p>
                     </div>
-                    <a href="module_9/9B_Transformer_decoder.html" class="btn-uga">Launch App</a>
+                    <a href="module_9/9B_Transformer_decoder.html" class="btn-uga" aria-label="Launch App — Mini-applet: Transformer decoding">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Pretrained language models</h3>
                         <p>See how pretrained language models work.</p>
                     </div>
-                    <a href="https://grounded-soggy-spoonbill.anvil.app/" class="btn-uga">Launch App</a>
+                    <a href="https://grounded-soggy-spoonbill.anvil.app/" class="btn-uga" aria-label="Launch App — Pretrained language models">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Human feedback and RLHF</h3>
                         <p>Try your hand at being a crowdworker producing preference data for RLHF.</p>
                     </div>
-                    <a href="module_9/9C_rlhf_try.html" class="btn-uga" aria-label="Launch Activity 9C: Understanding RLHF">Launch App</a>
+                    <a href="module_9/9C_rlhf_try.html" class="btn-uga" aria-label="Launch App — Activity 9C: Understanding RLHF">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>RLHF under the hood</h3>
                         <p>Explore how RLHF works under the hood, and how reward hacking occurs.</p>
                     </div>
-                    <a href="module_9/9D_rlhf_rewards.html" class="btn-uga" aria-label="Launch Activity 9D: RLHF Process and Reward Hacking">Launch App</a>
+                    <a href="module_9/9D_rlhf_rewards.html" class="btn-uga" aria-label="Launch App — Activity 9D: RLHF Process and Reward Hacking">Launch App</a>
                 </div>
             </div>
         </section>
@@ -204,21 +245,21 @@
                         <h3>Modular Conversational AI systems</h3>
                         <p>Explore the basic five-stage conversational AI pipeline.</p>
                     </div>
-                    <a href="module_10/10A_five_stage_pipeline.html" class="btn-uga" aria-label="Launch Activity 10A: Modular Conversational AI systems">Launch App</a>
+                    <a href="module_10/10A_five_stage_pipeline.html" class="btn-uga" aria-label="Launch App — Activity 10A: Modular Conversational AI systems">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Intent Recognition</h3>
                         <p>Try out a sample intent recognition system.</p>
                     </div>
-                    <a href="module_10/10B_intent.html" class="btn-uga" aria-label="Launch Activity 10B: Recognizing Intents">Launch App</a>
+                    <a href="module_10/10B_intent.html" class="btn-uga" aria-label="Launch App — Activity 10B: Recognizing Intents">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Entities and coreference</h3>
                         <p>Try out a system for dealing with named entities and coreference.</p>
                     </div>
-                    <a href="module_10/10C_coref.html" class="btn-uga" aria-label="Launch Activity 10C: Recognizing Coreference">Launch App</a>
+                    <a href="module_10/10C_coref.html" class="btn-uga" aria-label="Launch App — Activity 10C: Recognizing Coreference">Launch App</a>
                 </div>
             </div>
         </section>

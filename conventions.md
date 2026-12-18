@@ -407,7 +407,7 @@ instructors report bugs and content errors, so a page without it is not finished
       <h2 id="applet-feedback-heading">Help us improve this applet</h2>
       <a class="applet-feedback-card__tutorial" href="https://kaltura.uga.edu/media/t/1_bhor4qfq" target="_blank" rel="noopener noreferrer">New to GitHub? Watch the one-minute account setup guide <span class="visually-hidden">(opens in a new tab)</span></a>
     </div>
-    <a class="applet-feedback-card__button" href="https://github.com/uga-ling2150/applets/issues/new?template=applet-feedback.yml&amp;title=%5BApplet%20feedback%5D%20<ACTIVITY>&amp;applet=<ACTIVITY>&amp;source-url=<PAGE URL>" target="_blank" rel="noopener noreferrer">Report a problem or give feedback <span class="visually-hidden">(opens in a new tab)</span></a>
+    <a class="applet-feedback-card__button" href="https://github.com/uga-ling4570/applets-6571e/issues/new?template=applet-feedback.yml&amp;title=%5BApplet%20feedback%5D%20<ACTIVITY>&amp;applet=<ACTIVITY>&amp;source-url=<PAGE URL>" target="_blank" rel="noopener noreferrer">Report a problem or give feedback <span class="visually-hidden">(opens in a new tab)</span></a>
   </div>
 </section>
 ```

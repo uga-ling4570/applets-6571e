@@ -1,13 +1,17 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const {vocabulary, presets, distribution} = window.SmoothingCore;
+  const {vocabulary, presets, distribution, readSetting} = window.SmoothingCore;
   const views = window.SmoothingViews;
   const countInputs = vocabulary.map(word => $('count-' + word));
   const modeButtons = Array.from(document.querySelectorAll('.mode-switch [data-mode]'));
   const presetButtons = Array.from(document.querySelectorAll('[data-alpha]'));
   const number = value => Number(value.toFixed(4)).toString();
-  const percentage = value => (value * 100).toFixed(2) + '%';
+  function showFraction(numerator, denominator, p) {
+    const label = views.percent(p);
+    const relation = /^[<≥]/.test(label) ? ' ' : ' ≈ ';
+    return `${number(numerator)} / ${number(denominator)}${relation}${label}`;
+  }
   let current;
 
   function openMode(mode, focus = false) {
@@ -36,14 +40,49 @@
     const row = current.rows.find(candidate => candidate.word === $('word-selection').value);
     const smoothed = row.smoothed === null
       ? 'The new total is also zero, so the smoothed probability is undefined.'
-      : `Smoothed: ${number(row.pseudoCount)} / ${number(current.denominator)} = ${percentage(row.smoothed)} (rounded).`;
+      : `Smoothed: ${showFraction(row.pseudoCount, current.denominator, row.smoothed)}.`;
     const mle = row.mle === null
       ? 'With no observations, the original probability is undefined.'
-      : `Original: ${row.count} / ${current.total} = ${percentage(row.mle)} (rounded).`;
-    $('worked-formula').textContent = `For ${row.word} after study — ${mle} ${smoothed}`;
+      : `Original: ${showFraction(row.count, current.total, row.mle)}.`;
+    const i = current.rows.indexOf(row);
+    for (const selector of ['#inflated-rows li', '#probability-charts .comparison-words li', '#explore-summary tbody tr']) {
+      document.querySelectorAll(selector).forEach((item,j)=>{
+        item.classList.toggle('traced',i===j);
+        item.setAttribute('aria-current', String(i === j));
+      });
+    }
+    $('worked-formula').textContent = `For ${row.word} after study, c = ${row.count}, N = ${current.total}, V = ${current.vocabularySize}. P₀ = c / N. ${mle} Pα = (c + α) / (N + αV). ${smoothed}`;
     $('worked-reconstituted').textContent = row.smoothed === null
       ? 'A reconstituted count needs a defined smoothed probability. Try positive α or add an observed count.'
-      : `For ${row.word}, multiply its new probability by the original total of ${current.total}: ${current.total} × (${number(row.pseudoCount)} / ${number(current.denominator)}) ≈ ${number(row.reconstitutedCount)}. Across all four words, the effective counts sum to ${current.total}.`;
+      : `N × Pα(w | h). For ${row.word}, multiply its new probability by the original total of ${current.total}: ${current.total} × (${number(row.pseudoCount)} / ${number(current.denominator)}) ≈ ${number(row.reconstitutedCount)}. Across all four words, the effective counts sum to ${current.total}.`;
+  }
+
+  function renderTest() {
+    const cards = $('pair-scores');
+    const prior = cards.contains(document.activeElement) ? document.activeElement.dataset.value : null;
+    const models = window.PairLab.compare(current);
+    const format = n => n === null ? 'undefined' : n === Infinity ? '∞' : n.toFixed(4);
+    const buttons = models.map(model => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.value = String(model.alpha);
+      button.setAttribute('aria-pressed',String(model.alpha === current.alpha));
+      const label = document.createElement('strong');
+      label.textContent = 'α = ' + model.alpha;
+      button.append(label, 'PP ' + format(model.pp));
+      button.addEventListener('click', () => useAlpha(String(model.alpha),true));
+      return button;
+    });
+    cards.replaceChildren(...buttons);
+    if (prior) buttons.find(b => b.dataset.value === prior)?.focus({preventScroll:true});
+    const active = models.find(x=>x.alpha===current.alpha);
+    const [left,right] = active.pairs.map(row=>number(row.pseudoCount)+'/'+number(current.denominator));
+    const message = active.missing.length
+      ? 'No observations and no smoothing. The distribution and its perplexity are undefined.'
+      : active.zeros.length
+        ? 'Zero probability for ' + active.zeros.map(i=>'study → '+active.pairs[i].word).join(' and ') + '. LL = −∞ and PP = ∞.'
+        : `LL = ln(${left}) + ln(${right}) ≈ ${format(active.ll)}. PP = exp(−LL / 2) ≈ ${format(active.pp)}.`;
+    $('pair-detail').textContent = `At α = ${current.alpha}, ${message}`;
   }
 
   function renderResults() {
@@ -56,19 +95,20 @@
     });
     $('inflated-rows').replaceChildren(...inflated);
     $('denominator').textContent = `New total = N + αV = ${current.total} + ${number(current.alpha)} × ${current.vocabularySize} = ${number(current.denominator)}.`;
-    traceWord();
+    renderTest();
     $('probability-charts').replaceChildren(views.comparison(current));
     $('explore-summary').replaceChildren(views.summary(current, 'Counts and probabilities after study'));
+    traceWord();
   }
 
   function updateExploration(announce = false) {
-    const alpha = $('alpha').valueAsNumber;
-    const validAlpha = Number.isFinite(alpha) && alpha >= 0 && alpha <= 10 && Math.abs(alpha * 10 - Math.round(alpha * 10)) < 1e-9;
+    const alpha = readSetting($('alpha').value, 'alpha');
+    const validAlpha = alpha !== null;
     $('alpha').setAttribute('aria-invalid', String(!validAlpha));
-    const counts = countInputs.map(input => input.valueAsNumber);
+    const counts = countInputs.map(input => readSetting(input.value, 'count'));
     const invalidWords = [];
     countInputs.forEach((input, i) => {
-      const valid = Number.isSafeInteger(counts[i]) && counts[i] >= 0;
+      const valid = counts[i] !== null;
       input.setAttribute('aria-invalid', String(!valid));
       if (!valid) invalidWords.push(vocabulary[i]);
     });
@@ -85,8 +125,14 @@
       $('parameter-status').textContent = '';
       return;
     }
-    current = distribution(vocabulary, counts, alpha);
-    renderResults();
+    // A change event also fires on blur after the live input event. Replacing
+    // an unchanged set of score buttons here would swallow the next click.
+    if (!current || current.alpha !== alpha || counts.some((c, i) => c !== current.rows[i].count)) {
+      current = distribution(vocabulary, counts, alpha);
+      renderResults();
+    } else {
+      traceWord();
+    }
     if (announce) $('parameter-status').textContent = `Updated for α = ${number(alpha)} and ${current.total} observed tokens.`;
   }
 

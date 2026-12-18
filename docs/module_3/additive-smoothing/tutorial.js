@@ -29,6 +29,14 @@
     return list;
   }
 
+  const formulas = [
+    'For a fixed history h, c(h,w) counts word w after h. N = Σᵥ c(h,v) counts all continuations. V is the number of candidates.',
+    'Adjusted count = c(h,w) + α. Here h = study and α = 1.',
+    'Σᵥ (c(h,v) + α) = N + αV. Include every candidate, even one with zero observations.',
+    'P₀(w | h) = c(h,w) / N. Pα(w | h) = (c(h,w) + α) / (N + αV).',
+    'Reconstituted count = N × Pα(w | h). Use the original context total N.',
+    'c(h,w) → c(h,w) + α → Pα(w | h) → N × Pα(w | h).'
+  ];
   const steps = [
     {
       title: 'Count the words that follow “study”',
@@ -95,7 +103,7 @@
     heading.tabIndex = -1;
     heading.setAttribute('aria-describedby', counter.id);
     const body = node('div', '', 'stage-content');
-    body.append(...step.content());
+    body.append(node('p', formulas[index], 'smoothing-insight'), ...step.content());
     const controls = node('div', '', 'btn-row');
     const back = button('Back', 'btn-uga-outline', () => showStep(index - 1));
     back.disabled = index === 0;

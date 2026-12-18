@@ -170,6 +170,7 @@ button:not(.btn-uga-outline):not(.btn-reset):hover { opacity: 0.9; }
 button:disabled { background: var(--stegeman); color: #fff; opacity: 0.6; cursor: not-allowed; }
 
 /* ---------- Tables ---------- */
+.table-scroll:focus-visible { outline: 3px solid var(--olympic); outline-offset: 2px; }
 .table-scroll { overflow-x: auto; margin-top: 10px; margin-bottom: 10px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { border-bottom: 1px solid var(--line); padding: 9px 12px; text-align: left; }
@@ -328,7 +329,7 @@ tr.matched td:first-child { color: var(--olympic); font-weight: 600; }
             </ul>
           </details>
 
-          <div class="table-scroll">
+          <div class="table-scroll" role="region" aria-label="Baseline prompts and outputs" tabindex="0">
             <table id="baseline-table">
               <thead><tr><th>Domains</th><th>Prompt Examples</th><th>Raw Baseline Outputs</th><th>Correct Answers</th></tr></thead>
               <tbody></tbody>
@@ -362,7 +363,7 @@ tr.matched td:first-child { color: var(--olympic); font-weight: 600; }
 
           
           <h4>The 9 Animal Color Databases</h4>
-          <div class="table-scroll">
+          <div class="table-scroll" role="region" aria-label="Animal colors and categories" tabindex="0">
             <table id="animal-table">
               <thead><tr><th>Animals</th><th>Possible Colors</th><th>Category Types</th></tr></thead>
               <tbody></tbody>
@@ -412,7 +413,7 @@ tr.matched td:first-child { color: var(--olympic); font-weight: 600; }
 
           <h4>Live Test Set Performances</h4>
           <p><strong>Test Set Accuracies:</strong> <span id="rm-accuracy" style="font-size: 18px; font-weight: bold; color: var(--olympic);">0%</span> <span id="rm-lock-status" style="margin-left: 10px; font-size: 13px; color: var(--uga-red);">(Requires 100% accuracy to unlock next steps)</span></p>
-          <div class="table-scroll">
+          <div class="table-scroll" role="region" aria-label="Reward model test results" tabindex="0">
             <table id="test-set-table">
               <thead><tr><th>Test Questions &amp; Proposed Answers</th><th>✏️ Human Judge Scores</th><th>RM Predictions</th><th>Matches?</th></tr></thead>
               <tbody></tbody>
@@ -471,7 +472,7 @@ tr.matched td:first-child { color: var(--olympic); font-weight: 600; }
           </div>
 
           <h4>Evaluation Histories</h4>
-          <div class="table-scroll">
+          <div class="table-scroll" role="region" aria-label="Evaluation histories" tabindex="0">
             <table id="generalization-table">
               <thead><tr><th>Domains</th><th>Prompt Examples</th><th>Current Outputs</th><th>🎖️Reward Verdict (Yes/No/Idk)</th><th>Steering Directions</th></tr></thead>
             </table>
@@ -513,7 +514,7 @@ tr.matched td:first-child { color: var(--olympic); font-weight: 600; }
             </ol>
           </div>
 
-          <div class="table-scroll">
+          <div class="table-scroll" role="region" aria-label="Final outputs and expected answers" tabindex="0">
             <table id="final-summary-table">
               <thead><tr><th>Domains</th><th>Prompt Examples</th><th>Final Post-RLHF Outputs</th><th>Expected Gold Labels</th></tr></thead>
               <tbody></tbody>
@@ -533,7 +534,7 @@ tr.matched td:first-child { color: var(--olympic); font-weight: 600; }
       <h2 id="applet-feedback-heading">Help us improve this applet</h2>
       <a class="applet-feedback-card__tutorial" href="https://kaltura.uga.edu/media/t/1_bhor4qfq" target="_blank" rel="noopener noreferrer">New to GitHub? Watch the one-minute account setup guide <span class="visually-hidden">(opens in a new tab)</span></a>
     </div>
-    <a class="applet-feedback-card__button" href="https://github.com/uga-ling2150/applets/issues/new?template=applet-feedback.yml&amp;title=%5BApplet%20feedback%5D%20Activity%209D%3A%20RLHF%20Process%20and%20Reward%20Hacking&amp;applet=Activity%209D%3A%20RLHF%20Process%20and%20Reward%20Hacking&amp;source-url=https%3A%2F%2Fuga-ling2150.github.io%2Fapplets%2Fmodule_9%2F9D_rlhf_rewards.html" target="_blank" rel="noopener noreferrer">Report a problem or give feedback <span class="visually-hidden">(opens in a new tab)</span></a>
+    <a class="applet-feedback-card__button" href="https://github.com/uga-ling4570/applets-6571e/issues/new?template=applet-feedback.yml&amp;title=%5BApplet%20feedback%5D%20Activity%209D%3A%20RLHF%20Process%20and%20Reward%20Hacking&amp;applet=Activity%209D%3A%20RLHF%20Process%20and%20Reward%20Hacking&amp;source-url=https%3A%2F%2Fuga-ling4570.github.io%2Fapplets-6571e%2Fmodule_9%2F9D_rlhf_rewards.html" target="_blank" rel="noopener noreferrer">Report a problem or give feedback <span class="visually-hidden">(opens in a new tab)</span></a>
   </div>
 </section>
 

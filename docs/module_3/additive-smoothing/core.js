@@ -17,6 +17,20 @@
     }),
   ]);
 
+  // Check the entered decimal before conversion. A tiny nonzero number must
+  // never pass as zero on the slider while still producing a finite PP.
+  function readSetting(text, kind) {
+    const match = /^(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(text);
+    if (!match || !(match[1] || match[2])) return null;
+    const [, whole, fraction = '', exponent = '0'] = match;
+    const digits = whole + fraction;
+    if (!/[1-9]/.test(digits)) return 0;
+    const places = fraction.length - Number(exponent) - digits.match(/0*$/)[0].length;
+    const value = Number(text);
+    if (kind === 'alpha') return places <= 1 && value <= 10 ? value : null;
+    return places <= 0 && Number.isSafeInteger(value) ? value : null;
+  }
+
   function validateVocabulary(words) {
     if (!Array.isArray(words) || !words.length ||
         Array.from(words).some(word => typeof word !== 'string' || !word.trim())) {
@@ -90,5 +104,5 @@
     return {rows, total, vocabularySize, alpha, denominator, mleDefined};
   }
 
-  return {vocabulary, defaultContext, presets, distribution};
+  return {vocabulary, defaultContext, presets, distribution, readSetting};
 });

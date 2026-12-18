@@ -9,11 +9,17 @@
   }
 
   const count = value => value === null ? 'Undefined' : String(Number(value.toFixed(4)));
-  const percent = value => value === null ? 'Undefined' : `${(value * 100).toFixed(2)}%`;
+  function percent(value) {
+    if (value === null) return 'Undefined';
+    const rounded = (value * 100).toFixed(2);
+    if (value > 0 && rounded === '0.00') return '<0.005%';
+    if (value < 1 && rounded === '100.00') return '≥99.995%';
+    return rounded + '%';
+  }
 
   function changeLabel(delta) {
     if (delta === null) return 'Change undefined';
-    if (Math.abs(delta) < 1e-14) return 'Unchanged';
+    if (delta === 0) return 'Unchanged';
     const points = Math.abs(delta) * 100;
     const direction = delta > 0 ? 'Increase' : 'Decrease';
     if (points < 0.005) return `${direction} of less than 0.01 percentage point`;
@@ -88,5 +94,7 @@
     return block;
   }
 
-  window.SmoothingViews = {comparison, summary};
+  const views = {comparison, summary, percent};
+  if (typeof module === 'object' && module.exports) module.exports = views;
+  else window.SmoothingViews = views;
 })();

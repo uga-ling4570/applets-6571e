@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activity 3A: Perplexity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;0,800;1,400&family=Merriweather+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="perplexity/applet.css">
+</head>
+<body class="page--responsive-cards page--compact-end">
+<a class="skip-link" href="#main">Skip to activity</a>
+<header class="page-header">
+  <h1><a href="https://linguistics.uga.edu/">University of Georgia</a></h1>
+  <h2><a href="../index.html">Quantitative Linguistics Webapps</a></h2>
+</header>
+<main id="main" tabindex="-1">
+  <section class="lesson-container" aria-labelledby="activity-title">
+    <h3 id="activity-title" class="h3 mb-4">Activity 3A: Perplexity</h3>
+    <h4 class="uga-accent">Learning Objectives</h4>
+    <ul>
+      <li><strong>Compute</strong> perplexity from a model’s natural-log probabilities.</li>
+      <li><strong>Compare</strong> n-gram models on the same held-out sentence.</li>
+    </ul>
+    <h4 class="uga-accent">Background</h4>
+    <p>A model learns from training text. We test it on new text by asking how much probability it gave each word that actually appeared. Lower perplexity means better predictions on that test under the same scoring rules.</p>
+    <h4 class="uga-accent">Instructions</h4>
+    <ol>
+      <li>Trace four predictions in the <a class="activity-link" href="#tutorial">tutorial</a>.</li>
+      <li>Calculate a new score in the <a class="activity-link" href="#exercise">exercise</a>.</li>
+      <li><a class="activity-link" href="#exploration">Explore</a> how training size and the length of the history affect the score.</li>
+    </ol>
+  </section>
+  <section class="app-wrapper pp" aria-labelledby="lab-title">
+    <div class="hero hero--text-only"><div class="hero-text">
+      <h2 id="lab-title">How surprising is the <span>next word?</span></h2>
+      <p>Follow each prediction from a probability to a score for the whole test.</p>
+    </div></div>
+    <noscript>Enable JavaScript to run the calculations.</noscript>
+    <div class="btn-row" role="group" aria-label="Learning mode">
+      <button class="btn-uga-outline" aria-controls="tutorial" aria-pressed="true">Tutorial</button>
+      <button class="btn-uga-outline" aria-controls="exercise" aria-pressed="false">Exercise</button>
+      <button class="btn-uga-outline" aria-controls="exploration" aria-pressed="false">Exploration</button>
+    </div>
+    <section id="tutorial" aria-labelledby="t-heading">
+      <p id="phase" class="pp-label"></p>
+      <h3 id="t-heading" tabindex="-1"></h3>
+      <p id="explain"></p>
+      <div id="predictions" class="pp-words" role="group" aria-label="Select a test word"></div>
+      <p id="trace" class="pp-math" role="status"></p>
+      <div id="derivation"></div>
+      <div class="btn-row">
+        <button id="back" class="btn-uga-outline">Back</button>
+        <button id="next" class="btn-uga">Next step</button>
+      </div>
+    </section>
+    <section id="exercise" aria-labelledby="e-heading" hidden>
+      <h3 id="e-heading" tabindex="-1">Calculate a score</h3>
+      <p>These probabilities come from a second test. Keep full precision between steps. Enter the exact whole number of predictions for M. For LL, mean loss and perplexity, answers within 0.005 of the exact value count as correct.</p>
+      <div class="pp-math" id="problem"></div>
+      <ol id="answers"></ol>
+      <form id="practice" novalidate>
+        <div class="field">
+          <label for="answer" id="prompt"></label>
+          <input type="text" id="answer" aria-describedby="guidance feedback" autocomplete="off" maxlength="35" required>
+        </div>
+        <p id="guidance"></p>
+        <div class="btn-row"><button class="btn-uga" type="submit">Check calculation</button></div>
+      </form>
+      <p id="feedback" role="status"></p>
+      <div class="btn-row"><button type="button" id="change" class="btn-uga-outline">Different example</button></div>
+    </section>
+    <section id="exploration" aria-labelledby="x-heading" hidden>
+      <h3 id="x-heading" tabindex="-1">Compare predictions on the same four words</h3>
+      <p>Test sentence <strong>“we study language together”</strong>. Pick one factor to vary. Each row below is a model trained here in your browser.</p>
+      <div class="pp-settings">
+        <div class="field"><label for="vary">Change</label><select id="vary"><option value="order">Model order</option><option value="size">Training size</option></select></div>
+        <div class="field" id="fixed-size"><label for="size">Fixed training set</label><select id="size"><option value="4">4 sentences</option><option value="8" selected>8 sentences</option><option value="16">16 sentences</option></select></div>
+        <div class="field" id="fixed-order" hidden><label for="order">Fixed model order</label><select id="order"><option value="1">1 (unigram)</option><option value="2" selected>2 (bigram)</option><option value="3">3 (trigram)</option></select></div>
+        <div class="field"><label for="alpha">Smoothing α for all rows</label><select id="alpha"><option value="0">0 (no smoothing)</option><option value="0.5" selected>0.5</option><option value="1">1 (add one)</option></select></div>
+      </div>
+      <p class="pp-caption">Select a row to inspect its four predictions. Bars compare finite scores on the same scale. Shorter bars mean lower perplexity. An infinite score falls outside the scale.</p>
+      <div id="comparison" role="group" aria-label="Models"></div>
+      <p id="result" role="status"></p>
+      <div id="event-list"></div>
+      <details id="corpus">
+        <summary>Training sentences and scoring rules</summary>
+        <p>Use the first 4, 8 or 16 sentences in order. Repeated sentences count again. Each word is one lowercase token. All eight possible words occur in the first four sentences. There are no unknown words.</p>
+        <ol id="training"></ol>
+        <p>Each sentence starts fresh with n − 1 start markers as history. Only words count as targets. We score all four test words once, with no end marker. Every model uses the same vocabulary and smoothing rule.</p>
+        <p>For a history h and next word w, p = (count(h, w) + α) / (count(h) + α × 8). A unigram uses all training tokens as its context total. Try the four-sentence trigram with α = 0, then try α = 0.5. <a href="3B_additive_smoothing.html#exploration-title">Investigate smoothing in Activity 3B</a>.</p>
+      </details>
+    </section>
+    <div class="btn-row"><button id="reset" class="btn-reset">Reset activity</button><span role="status" id="reset-message"></span></div>
+  </section>
+  <section class="reflection-container" aria-labelledby="reflection-title">
+    <h3 id="reflection-title" class="uga-accent mb-3">Reflection &amp; Discussion Guide</h3>
+    <h4 class="uga-accent">Check your understanding</h4>
+    <form id="quick" class="check-quiz" novalidate>
+      <fieldset role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quick-question" aria-describedby="quick-hint quick-message">
+        <legend id="quick-question">1. What happens if you score the same four events twice, with exactly the same probabilities?</legend>
+        <p id="quick-hint" class="check-quiz__hint">Choose one answer before checking this question.</p>
+        <label class="check-choice" for="repeat-double"><input id="repeat-double" type="radio" name="repeat" value="double" required><span>Perplexity doubles.</span></label>
+        <label class="check-choice" for="repeat-same"><input id="repeat-same" type="radio" name="repeat" value="same" required><span>Perplexity stays the same.</span></label>
+        <label class="check-choice" for="repeat-half"><input id="repeat-half" type="radio" name="repeat" value="half" required><span>Perplexity halves.</span></label>
+      </fieldset>
+      <div class="btn-row"><button class="btn-uga" type="submit" id="check">Check answer 1</button><button class="btn-uga-outline" type="button" id="retry" hidden>Retry question 1</button></div>
+      <p id="quick-message" role="status" aria-live="polite" class="check-quiz__feedback"></p>
+    </form>
+    <h4 class="uga-accent">Discussion questions</h4>
+    <ol>
+      <li>In the tutorial, which word contributes the largest loss? How can you tell from its probability?</li>
+      <li>Which histories cause a zero probability with four training sentences? What changes when you add data?</li>
+      <li>What would you hold constant to compare two models fairly? Why might a longer context hurt?</li>
+    </ol>
+    <div class="reflection-notes field">
+      <label for="reflection">Write down your thoughts</label>
+      <textarea id="reflection" rows="5" maxlength="4000"></textarea>
+      <div class="btn-row"><button class="btn-uga" type="button" data-download-notes>Download my notes</button><span class="field-hint" role="status" data-download-status></span></div>
+      <p class="field-hint">Your notes stay in this browser and are not submitted to your instructor. Download them before you close this page.</p>
+    </div>
+  </section>
+</main>
+
+<section class="applet-feedback-card applet-feedback-card--followed" aria-labelledby="applet-feedback-heading">
+  <div class="applet-feedback-card__content">
+    <div>
+      <h2 id="applet-feedback-heading">Help us improve this applet</h2>
+      <a class="applet-feedback-card__tutorial" href="https://kaltura.uga.edu/media/t/1_bhor4qfq" target="_blank" rel="noopener noreferrer">New to GitHub? Watch the setup video <span class="visually-hidden">(opens in a new tab)</span></a>
+    </div>
+    <a class="applet-feedback-card__button" href="https://github.com/uga-ling4570/applets-6571e/issues/new?template=applet-feedback.yml&amp;title=%5BApplet%20feedback%5D%20Activity%203A%3A%20Perplexity&amp;applet=Activity%203A%3A%20Perplexity&amp;source-url=https%3A%2F%2Fuga-ling4570.github.io%2Fapplets-6571e%2Fmodule_3%2F3A_perplexity.html" target="_blank" rel="noopener noreferrer">Report a problem or give feedback <span class="visually-hidden">(opens in a new tab)</span></a>
+  </div>
+</section>
+<footer class="source-card" aria-labelledby="sources-title">
+  <h3 id="sources-title">Sources &amp; permissions</h3>
+  <p>The worked log probabilities and definitions follow LING 6571E, Module 3.3, Evaluating N-Gram Models. The example wording, practice data and small training corpus were created for this activity. For more on perplexity, see Jurafsky and Martin, <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Speech and Language Processing, Chapter 3 (PDF)</a>.</p>
+</footer>
+<script defer src="../reflection-notes.js"></script>
+<script defer src="perplexity/score.js"></script>
+<script defer src="perplexity/models.js"></script>
+<script defer src="perplexity/applet.js"></script>
+</body>
+</html>
