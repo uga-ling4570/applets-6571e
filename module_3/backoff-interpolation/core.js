@@ -121,7 +121,7 @@
   function validate(settings) {
     const errors = {};
     const copies = number(settings.copies);
-    if (!Number.isInteger(copies) || copies < 1 || copies > 20) errors.copies = 'Use 1 to 20 whole copies of the first sentence.';
+    if (copies === null || !/^\d+(?:\.0{0,4})?$/.test(settings.copies.trim()) || copies < 1 || copies > 20) errors.copies = 'Use 1 to 20 whole copies of the first sentence.';
     const digits = text => (text.trim().split('.')[1] || '').length;
     const delta = number(settings.delta);
     if (delta === null || delta > 20 || digits(settings.delta) > 4) errors.delta = 'Use a discount δ from 0 to 20 with up to four decimal places.';
@@ -140,9 +140,12 @@
   }
 
   // Match the precision of BackoffLessons.fmt without rounding the answer key.
-  function matchesAnswer(value, expected) {
+  function matchesAnswer(value, expected, whole = false) {
     if (!Number.isFinite(value) || !Number.isFinite(expected) || value < 0 || expected < 0) return false;
     if (expected === 0 || value === 0) return value === expected;
+    // Discrete counts (e.g. how many backoff steps) do not need rounding.
+    // A fraction written with decimal operands may have floating-point noise.
+    if (whole) return Number.isInteger(expected) && Math.abs(value - expected) <= 2 * Number.EPSILON * expected;
     const halfUnit = expected < 0.00001 ? 5e-11 : 5e-7;
     return Math.abs(value - expected) <= halfUnit + Number.EPSILON * expected;
   }

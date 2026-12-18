@@ -19,6 +19,12 @@
     };
   }
 
+  // The exploration editor only accepts tenths. The browser's built-in
+  // step check can round a tiny off-grid value to an apparently valid 0.
+  function validEdit(value) {
+    return Number.isFinite(value) && value >= 0 && value <= 99 && Number.isInteger(value * 10);
+  }
+
   function checkCost(cost) {
     if (typeof cost !== 'number' || !(cost >= 0)) throw new RangeError('Use a non-negative cost or Infinity.');
     return cost;
@@ -83,7 +89,7 @@
     const tokens = trace.map(edge => edge.to.word).reverse();
     return {layers, edges, finish, trace, tokens, total: finish.cost};
   }
-  const core = {START, END, example, solve, tied};
+  const core = {START, END, example, solve, tied, validEdit};
   if (typeof module === 'object' && module.exports) module.exports = core;
   else root.Viterbi = core;
 })(globalThis);

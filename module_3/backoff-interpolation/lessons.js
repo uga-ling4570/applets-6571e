@@ -17,7 +17,7 @@
   const formula = content => `<div class="bo-formula">${content}</div>`;
   const insight = content => `<p class="bo-insight">${content}</p>`;
   const branch = r => r.c ? 'seen' : 'unseen';
-  const step = (prompt, answer, hint, working) => ({prompt, answer, hint, working});
+  const step = (prompt, answer, hint, working, whole = false) => ({prompt, answer, hint, working, whole});
   const total = (m, fn) => C.sum(m.rows.map(fn));
   const targets = m => m.rows.filter(r => r.c).map(r => esc(r.word)).join(' and ');
 
@@ -37,7 +37,7 @@
         formula(`S = 0.4<sup>k</sup> × p at the first hit<br>k = ${r.drops} &nbsp; S = ${equation} ≈ <strong>${fmt(r.score)}</strong>`) +
         insight('These are ranking scores. Their sum can exceed 1, so do not use them to calculate perplexity.'),
       steps: [
-        step('How many times do you shorten this history?', r.drops, 'Count the zero cells from the highest order until you reach a positive count.', `The ${orders[r.hit]} is the first hit after ${r.drops} reduction${r.drops === 1 ? '' : 's'}.`),
+        step('How many times do you shorten this history?', r.drops, 'Count the zero cells from the highest order until you reach a positive count.', `The ${orders[r.hit]} is the first hit after ${r.drops} reduction${r.drops === 1 ? '' : 's'}.`, true),
         step('What is the relative frequency at that order?', base, 'Divide the count by the total at the first hit.', `${count} / ${m.totals[r.hit]} ≈ ${fmt(base)}.`),
         step('What is the final backoff score?', r.score, 'Multiply the relative frequency by 0.4 once per reduction.', `${equation} ≈ ${fmt(r.score)}.`)
       ]
@@ -130,7 +130,7 @@
         insight(`Total count for ${target} ≈ ${fmt(r.kept + part)}. Divide by N = ${m.N} to get a probability of approximately ${fmt(r[method])}.`),
       steps: [
         step('How many counts are available to share, D?', m.D, 'Add the actual reductions across all positive counts.', `D = ${reduction(m)} = ${fmt(m.D)} counts.`),
-        step(`What is the total weight across ${population}?`, denominator, `Sum the ${measure} over ${population}. Inspect the evidence table above. `, `Total ${measure} across ${population} = ${m.rows.filter(x => mix || !x.c).map(x => x[key]).join(' + ')} = ${denominator}.`),
+        step(`What is the total weight across ${population}?`, denominator, `Sum the ${measure} over ${population}. Inspect the evidence table above. `, `Total ${measure} across ${population} = ${m.rows.filter(x => mix || !x.c).map(x => x[key]).join(' + ')} = ${denominator}.`, true),
         step('How much extra count does this target receive?', part, `${allowed ? 'Multiply D by this target’s eligible fraction.' : 'Seen words receive no extra count under backoff.'}`, allowed ? `${fmt(m.D)} × (${share}) ≈ ${fmt(part)}.` : 'The target is outside U and receives zero extra count.'),
         step('What is the target probability after redistribution?', r[method], 'Add the retained and allocated counts. Divide that sum by N.', `(${fmt(r.kept)} + ${allowed ? `${fmt(m.D)} × ${numerator}/${denominator}` : '0'}) / ${m.N} ≈ ${fmt(r[method])}.`)
       ]

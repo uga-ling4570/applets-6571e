@@ -109,8 +109,11 @@
   cursor: pointer;
 }
 .vt-cost:hover, .vt-token:hover { box-shadow: inset 0 0 0 2px var(--olympic); }
+/* Switch both colors together. Fading the label over the new background
+   makes the previous total unreadable for the first few frames. */
+.vt-source.btn-uga-outline { transition: none; }
 .vt-source.vt-match { border-color: var(--uga-red); text-decoration: underline; }
-.vt-source[aria-pressed=true], .vt-cost[aria-pressed=true] { background: var(--olympic); color: white; border-color: var(--olympic); box-shadow: inset 0 0 0 2px white; }
+.vt-source[aria-pressed=true], .vt-cost[aria-pressed=true], .vt-token[aria-pressed=true] { background: var(--olympic); color: white; border-color: var(--olympic); box-shadow: inset 0 0 0 2px white; }
 .vt-formula, .vt-verdict { padding: .8rem 1rem; margin: 1rem 0; background: var(--vt-light); border-left: 4px solid var(--olympic); }
 .vt-formula { overflow-wrap: anywhere; }
 .vt-verdict p { margin: .5rem 0 0; }

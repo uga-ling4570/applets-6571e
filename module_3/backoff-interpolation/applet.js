@@ -126,6 +126,10 @@
       </div>` + (done ? unit.trace + L.distribution(m, row, state.method) : '');
   }
 
+  function unfinished(unit, a) {
+    return unit && a.step < unit.steps.length && (a.step > 0 || a.draft !== '');
+  }
+
   function exercise(unit, a) {
     const i = a.step, done = i === unit.steps.length;
     const checked = unit.steps.slice(0, i).map(s => `<li>${s.working}</li>`).join('');
@@ -137,7 +141,8 @@
           <div class="field">
             <label for="answer">${unit.steps[i].prompt}</label>
             <input type="text" id="answer" required maxlength="40" autocomplete="off" aria-describedby="answer-help answer-error">
-            <p class="field-hint" id="answer-help">Enter a fraction or round to six decimal places. For positive values below 0.00001, use ten decimal places. Enter 0 only for an exact zero.</p>
+            <p class="field-hint" id="answer-help">${unit.steps[i].whole ? 'Enter a whole number or an equivalent fraction.' :
+              'Enter a fraction or round to six decimal places. For positive values below 0.00001, use ten decimal places. Enter 0 only for an exact zero.'}</p>
           </div>
           <p id="answer-error" class="error-text" role="alert"></p>
           <div class="btn-row"><button class="btn-uga" type="submit">Check step ${i + 1}</button>
@@ -172,7 +177,7 @@
     current = {unit, a, m, row};
     const evidence = `<details class="glossary-box" id="evidence"${open ? ' open' : ''}><summary class="summary--sentence-case">Inspect all counts and preceding words</summary>${L.evidence(m, row)}</details>`;
     const next = methods[methods.indexOf(method) + 1];
-    const nav = `<div class="btn-row">${mode === 'tutorial' ? '<button type="button" class="btn-uga" data-go="exercise">Try the exercise</button>' : ''}
+    const nav = `<div class="btn-row">${mode === 'tutorial' ? `<button type="button" class="btn-uga" data-go="exercise">${unfinished(unit, a) ? 'Resume exercise' : 'Try the exercise'}</button>` : ''}
       ${mode === 'exercise' ? '<button type="button" class="btn-uga" data-go="exploration">Explore changes</button>' : ''}
       ${next ? `<button type="button" class="btn-uga-outline" data-next="${next}">Next lesson — ${C.methods[next]}</button>` : ''}
       <button type="button" class="btn-uga-outline" data-go="compare">Compare methods</button></div>`;
@@ -218,7 +223,7 @@
     // Students can switch methods, compare or explore their current word unchanged.
     if (changes.context || changes.target || changes.method) delete state.tutorialTarget;
     else if (changes.mode === 'exercise' && state.mode === 'tutorial' && current?.unit &&
-        (current.a.shown || jump)) {
+        !unfinished(current.unit, current.a) && (current.a.shown || jump)) {
       state.tutorialTarget = state.target;
       changes.target = C.practiceTarget(state.context, state.target);
     } else if (changes.mode === 'tutorial' && state.tutorialTarget) {
@@ -306,7 +311,7 @@
     e.preventDefault();
     const {unit, a} = current, step = unit.steps[a.step];
     const ans = C.answer($('answer').value);
-    if (!C.matchesAnswer(ans, step.answer)) {
+    if (!C.matchesAnswer(ans, step.answer, step.whole)) {
       $('answer-error').textContent = ans === null ? 'Enter a nonnegative number or a fraction with a positive denominator.' :
         'Not quite. ' + step.hint;
       $('answer').setAttribute('aria-invalid', 'true');

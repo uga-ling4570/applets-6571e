@@ -2,7 +2,7 @@
    numbers. Student-entered text stays in form controls. */
 (function () {
   'use strict';
-  const {solve, example, tied} = window.Viterbi;
+  const {solve, example, tied, validEdit} = window.Viterbi;
   const el = id => document.getElementById(id);
   const modes = ['tutorial', 'exercise', 'exploration'];
   const steps = [
@@ -70,8 +70,10 @@
       path.push('<g class="vt-route ' + cls + '" data-route="' + e.index + '">' +
         '<path d="' + d + '" class="vt-stroke"/><path class="vt-hit" d="' + d + '"/></g>');
       const label = e.to.word + (isExercise() && !finished() ? '' : ' (' + fmt(e.local) + ')');
-      badges.push('<button type="button" class="vt-token ' + cls + '" data-arc="' + e.index +
-        '" style="left:' + (left + right) / 2 + '%;top:' + mid + 'px" aria-label="' + label +
+      const picking = isExercise() && practice.phase === 'add';
+      const pressed = picking ? ' aria-pressed="' + (practice.local === e.index) + '"' : '';
+      badges.push('<button type="button"' + pressed + ' class="vt-token ' + cls + '" data-arc="' + e.index +
+        '" style="left:' + (left + right) / 2 + '%;top:' + mid + 'px" aria-label="' + (picking ? 'Select local cost for ' : '') + label +
         ', after ' + e.from.word + ', gap ' + i + ' to ' + j + (tagged ? ', on the best path' : '') +
         '">' + label + (j === 3 ? '<small>after ' + e.from.word + '</small>' : '') + '</button>');
     });
@@ -203,7 +205,7 @@
         '<p id="vt-drawn" role="status"></p>' + btn('check-arcs', 'Check arcs');
     } else if (p.phase === 'add') {
       title = 'Score ' + pair(current);
-      task = 'Select the previous total below and a local cost in the table. Add them to score the arc from ' +
+      task = 'Select the previous total below. Select the local cost in the table or on its arc. Add them to score the arc from ' +
         state(current.from) + ' to ' + state(current.to) + '.';
       content = '<h4>Previous totals</h4>' + sources() +
         '<form id="sum-form" novalidate><p id="vt-equation" role="status"></p><div class="field">' +
@@ -249,9 +251,10 @@
   function updateChoices() {
     const prev = earlier().find(s => s.word === practice.previous);
     const local = practice.local === null ? null : edgeById(practice.local);
-    el('vt-equation').textContent = 'Previous total ' + (prev ? fmt(prev.cost) : '?') +
-      ' + local cost ' + (local ? fmt(local.local) : '?');
-    document.querySelectorAll('[data-cell]').forEach(n => n.setAttribute('aria-pressed', Number(n.dataset.cell) === practice.local));
+    el('vt-equation').textContent = 'Previous total ' + (prev ? fmt(prev.cost) + ' at ' + state(prev) : '?') +
+      ' + local cost ' + (local ? fmt(local.local) + ' for ' + pair(local) : '?');
+    workspace.querySelectorAll('[data-cell], [data-arc]').forEach(n =>
+      n.setAttribute('aria-pressed', Number(n.dataset.cell ?? n.dataset.arc) === practice.local));
   }
 
   function checkArcs() {
@@ -326,7 +329,7 @@
     const blocked = el('vt-block').checked;
     if (blocked) field.value = experiment.input.pairs[index][2];
     field.disabled = blocked;
-    const valid = blocked || field.validity.valid;
+    const valid = blocked || (field.validity.valid && validEdit(field.valueAsNumber));
     field.setAttribute('aria-invalid', !valid);
     for (const id of ['vt-result','vt-history','vt-selected']) el(id).hidden = !valid;
     if (!valid) {
@@ -408,10 +411,8 @@
     if (node.type !== 'submit') clearFeedback();
     if (id !== undefined) {
       if (isExercise() && p.phase === 'add') {
-        if (node.hasAttribute('data-cell')) {
-          p.local = Number(id);
-          updateChoices();
-        }
+        p.local = Number(id);
+        updateChoices();
         return;
       }
       active = Number(id);
