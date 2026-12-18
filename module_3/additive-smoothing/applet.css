@@ -218,3 +218,5 @@
 
 /* The underlined setup video is a supporting link, below the feedback heading. */
 .applet-feedback-card .applet-feedback-card__tutorial { font-weight:400; }
+
+.btn-uga.sm-download { gap: .55rem; text-transform: none; letter-spacing: normal; font-weight: 600; }
