@@ -131,7 +131,7 @@
   .bo-compare h5 { min-height: auto; }
   /* At small widths the pinned word can obscure the final method or count. */
   .bo-table th:first-child { position: static; }
-  .bo-table thead th:not(:first-child) { white-space: normal; min-width: 7rem; }
+  .bo-table thead th:not(:first-child) { white-space: normal; overflow-wrap: normal; min-width: 8.5rem; }
   .bo-modes .btn-uga-outline { flex-basis: 100px; padding-inline: .55rem; }
 }
 
