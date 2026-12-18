@@ -94,9 +94,10 @@
         <input type="text" id="utterance" class="form-control form-control-lg" aria-describedby="writing-tip" placeholder="e.g., My package never arrived!">
     </div>
 
-    <button id="generate-btn" class="btn btn-uga w-100" disabled>LOADING AI ENGINE...</button>
+    <button id="generate-btn" class="btn btn-uga w-100" aria-describedby="score-help" disabled>LOADING AI ENGINE...</button>
 
-    <div id="output-box" class="mt-3">
+    <p class="field-hint" id="score-help">The scores reflect the model’s guesses, so try rephrasing your message if its top choice misses your intent.</p>
+    <div id="output-box" class="mt-3" role="status" aria-atomic="true">
         <span class="text-muted">Analysis of intent and confidence will appear here.</span>
     </div>
 </section>
@@ -116,60 +117,65 @@
 </script>
 
 <script type="module">
-    import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
-
-    // Configuration for browser-only execution
-    env.allowLocalModels = false;
-    env.useBrowserCache = true;
-
     const statusMsg = document.getElementById('load-status');
     const percentMsg = document.getElementById('load-percent');
     const progressBar = document.getElementById('main-progress-bar');
     const generateBtn = document.getElementById('generate-btn');
     const outputBox = document.getElementById('output-box');
+    const message = document.getElementById('utterance');
+    const changed = 'Your message changed. Analyze it again to update the scores.';
 
     const intents = ["Track Order", "Cancel Order", "Refund", "Update Address", "Missing Item", "Human Agent"];
     let classifier;
 
+    function enableAction(restoreFocus) {
+        generateBtn.disabled = false;
+        if (restoreFocus && document.activeElement === document.body) generateBtn.focus();
+    }
+
     async function init() {
+        const restoreFocus = document.activeElement === generateBtn;
+        let loading = true;
+        generateBtn.disabled = true;
+        generateBtn.textContent = 'LOADING AI ENGINE...';
+        statusMsg.textContent = 'INITIALIZING...';
+        percentMsg.textContent = '0%';
+        progressBar.style.width = '0%';
+        progressBar.classList.add('progress-bar-animated');
+        outputBox.textContent = 'Loading the model. You can type your message now.';
         try {
+            const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+            env.allowLocalModels = false;
+            env.useBrowserCache = true;
             classifier = await pipeline('zero-shot-classification', 'Xenova/distilbert-base-uncased-mnli', {
                 progress_callback: (data) => {
-                    if (data.status === 'progress') {
+                    if (loading && data.status === 'progress') {
                         const p = Math.round(data.progress);
                         progressBar.style.width = p + '%';
                         percentMsg.innerText = p + '%';
                         statusMsg.innerText = `LOADING: ${data.file.split('/').pop()}`;
-                    } else if (data.status === 'ready') {
-                        // STOP THE ANIMATION
-                        progressBar.classList.remove('progress-bar-animated', 'progress-bar-striped');
-                        progressBar.style.backgroundColor = '#28a745'; // Change to green (success)
-                        
-                        statusMsg.innerText = "SYSTEM READY";
-                        percentMsg.innerText = "100%";
-                        generateBtn.innerText = "ANALYZE CUSTOMER INTENT";
-                        generateBtn.disabled = false;
-                        
-                        outputBox.innerHTML = `<span class="status-success">✔ Model weights loaded. Ready for pragmatic analysis.</span>`;
                     }
                 }
             });
-        } catch (e) {
-            statusMsg.innerText = "LOAD ERROR";
-            outputBox.innerHTML = `<div class="alert alert-danger"><b>CORS/Security Blocked:</b> Please run via a local server (VS Code Live Server) or GitHub Pages.</div>`;
+            // Enable the action only when the classifier itself has resolved.
+            progressBar.classList.remove('progress-bar-animated', 'progress-bar-striped');
+            progressBar.style.width = '100%';
+            progressBar.style.backgroundColor = '#28a745';
+            statusMsg.textContent = 'SYSTEM READY';
+            percentMsg.textContent = '100%';
+            generateBtn.textContent = 'ANALYZE CUSTOMER INTENT';
+            outputBox.innerHTML = '<span class="status-success">Model ready. Enter a message or analyze your draft.</span>';
+        } catch {
+            progressBar.classList.remove('progress-bar-animated');
+            statusMsg.textContent = 'LOAD ERROR';
+            generateBtn.textContent = 'RETRY LOADING MODEL';
+            outputBox.textContent = 'The model could not load. Check your connection and retry. If the problem persists, copy your draft and reload this page.';
         }
+        loading = false;
+        enableAction(restoreFocus);
     }
 
-    async function analyze() {
-        const text = document.getElementById('utterance').value;
-        if(!text) return;
-
-        generateBtn.disabled = true;
-        generateBtn.innerText = "PROCESSING...";
-
-        // Perform Zero-Shot Classification
-        const result = await classifier(text, intents);
-
+    function showScores(result) {
         let html = `<h3 class="h5">Inferred Intent: <span style="color:var(--uga-red)">${result.labels[0]}</span></h3><hr>`;
         
         // Show top 3 candidates
@@ -184,12 +190,50 @@
                     <div class="confidence-fill" style="width: ${score}%"></div>
                 </div>`;
         }
-        
         outputBox.innerHTML = html;
-        generateBtn.disabled = false;
-        generateBtn.innerText = "ANALYZE CUSTOMER INTENT";
     }
 
+    async function analyze() {
+        if (generateBtn.disabled) return;
+        if (!classifier) return init();
+        const text = message.value;
+        if (!text.trim()) {
+            outputBox.textContent = 'Enter a customer message before analyzing.';
+            message.setAttribute('aria-invalid', 'true');
+            message.focus();
+            return;
+        }
+
+        const restoreFocus = document.activeElement === generateBtn;
+        generateBtn.disabled = true;
+        generateBtn.textContent = 'PROCESSING...';
+        outputBox.textContent = 'Analyzing your message…';
+        try {
+            const result = await classifier(text, intents);
+            if (message.value === text) showScores(result);
+        } catch {
+            outputBox.textContent = 'Analysis failed. Your message is still here. Please try again.';
+        } finally {
+            if (message.value !== text) outputBox.textContent = changed;
+            generateBtn.textContent = 'ANALYZE CUSTOMER INTENT';
+            enableAction(restoreFocus);
+        }
+    }
+
+    message.addEventListener('input', () => {
+        if (message.hasAttribute('aria-invalid')) {
+            message.removeAttribute('aria-invalid');
+            outputBox.textContent = 'Enter a message to see the model’s scores.';
+        } else if (outputBox.querySelector('h3')) {
+            outputBox.textContent = changed;
+        }
+    });
+    message.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing && !event.repeat) {
+            event.preventDefault();
+            analyze();
+        }
+    });
     generateBtn.onclick = analyze;
     init();
 </script>
