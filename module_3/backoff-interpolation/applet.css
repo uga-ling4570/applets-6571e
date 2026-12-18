@@ -139,3 +139,5 @@
 /* Keep the file action distinct from the nearby section headings. */
 .btn-uga-outline.bo-download { gap: .55rem; border-radius: 1.5rem; border-color: #6b7280; color: #303944; letter-spacing: normal; font-weight: 400; }
 .btn-uga-outline.bo-download:hover { border-color: var(--uga-red); color: var(--uga-red); }
+
+.applet-feedback-card .applet-feedback-card__tutorial { font-weight: 400; }
