@@ -13,6 +13,9 @@
         /* Conversation + composer use the shared .chat-log / .chat-turn / .chat-compose
            components from style.css; only the fixed height is specific to this layout. */
         #chat-box { height: 350px; max-height: none; margin-bottom: 0; }
+        #pair-list, .debug-view, .chat-turn__text { overflow-wrap: anywhere; }
+        #pairs summary { padding: .75rem .25rem; }
+        #pairs summary:focus-visible { outline: 3px solid #005595; outline-offset: 2px; }
         .debug-view { background: #1a1a1a; color: #00ff41; padding: 20px; font-family: 'Fira Code', monospace; font-size: 0.8rem; border-radius: 8px; min-height: 400px; border: 1px solid #333; }
         .token { display: inline-block; border: 1px solid #444; padding: 2px 5px; margin: 2px; color: #111; background: #222; border-radius: 3px; font-weight: 600; }
 
@@ -61,7 +64,7 @@
 </head>
 <body>
 
-    
+
 <header class="page-header">
     <h1><a href="https://linguistics.uga.edu/">University of Georgia</a></h1>
     <h2><a href="../index.html">Quantitative Linguistics Webapps</a></h2>
@@ -71,33 +74,32 @@
 
 <section class="lesson-container" aria-labelledby="activity-title">
     <h3 id="activity-title" class="h3 mb-4">Activity 9A: Under the Hood</h3>
-    
+
     <div class="row">
         <div class="col-md-12">
             <h4 class="uga-accent">Learning Objectives</h4>
             <ul>
-                <li><strong>Describe</strong> how texts are underlyingly represented by tokens in modern language models.</li>
-                <li><strong>Compare</strong> how humans and LLMs perceive language.</li>
+                <li><strong>Describe</strong> how a language model represents text with tokens.</li>
+                <li><strong>Compare</strong> the message you wrote with the text the model receives.</li>
             </ul>
         </div>
 
         <div class="col-md-12">
             <h4 class="uga-accent">Background</h4>
             <p>
-            This activity shows you how modern LLMs represent language. Texts are divided into units called tokens, which cannot be further
-            broken down. These tokens are then represented by numbers starting from 0.
-
-            These numbers are the objects that are input into language models and output from language models.
+            You see one word in <em>strawberry</em>. Does the model see one piece or several?
+            A <strong>token</strong> is a piece of text, such as a word, part of a word or punctuation.
+            A tokenizer splits text into these pieces and gives each one a number called its <strong>ID</strong>.
             </p>
         </div>
         <div class="col-md-12">
             <h4 class="uga-accent">Instructions</h4>
-          
+
             <ol>
-                <li>You can type a message in Student View while the model loads.</li>
-                <li>When the model is ready, choose Add or press Enter. The panels show the message and its token IDs.</li>
-                <li>Wait for the reply before sending another message. If you turn off automatic replies, choose Generate Response when you want a reply.</li>
-                <li>Look at 'Under the Hood', and think about how that differs from how humans think about language.</li>
+                <li>Type <strong>strawberry</strong> in Student View. Turn off automatic replies to study just the tokens.</li>
+                <li>Choose <strong>Add</strong> or press Enter. Find your word under “Raw input string”. Open <strong>Token and ID pairs</strong> to see each piece beside its number.</li>
+                <li>Try <strong>strawberries</strong>. Which pieces stay the same? Extra markers tell the model who is speaking.</li>
+                <li>For a reply, wait for the model to load (about 181 MB on the first visit) and choose <strong>Generate response</strong>. You can turn automatic replies back on for the next message.</li>
             </ol>
         </div>
     </div>
@@ -110,7 +112,7 @@
             <h2 id="applet-title" class="fw-bold mb-1">Looking inside chatbots</h2>
         </div>
     </div>
-    <p id="status" class="text-danger small fw-bold mb-3">INITIALIZING ONNX RUNTIME...</p>
+    <p id="status" class="small fw-bold mb-3">Loading the tokenizer…</p>
 
     <div class="row">
         <div class="col-md-5">
@@ -119,14 +121,15 @@
             <div class="chat-compose field">
                 <label for="user-input" class="visually-hidden">Your message</label>
                 <div class="chat-compose__row">
-                    <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off" aria-describedby="message-status">
+                    <input type="text" id="user-input" placeholder="Try strawberry" autocomplete="off" aria-describedby="message-status">
                     <button id="add-btn" type="button" class="btn-uga-dark" disabled>Add</button>
                 </div>
                 <div class="chat-compose__extras">
                     <label><input type="checkbox" id="auto-gen-toggle" checked> Auto-generate response after adding a message</label>
                 </div>
             </div>
-            <p id="message-status" class="field-hint" role="status">You can draft a message while the model loads.</p>
+            <p id="message-status" class="field-hint" role="status">You can type while the tokenizer loads.</p>
+            <button type="button" class="btn-uga-outline mb-2" id="retry" hidden>Retry loading</button>
             <button id="gen-btn" type="button" class="btn-uga w-100 mt-2" disabled>LOADING MODEL...</button>
         </div>
         <div class="col-md-7">
@@ -136,8 +139,13 @@
                 <div id="raw-string" class="mb-4" style="white-space: pre-wrap;">Waiting for input...</div>
                 <div class="debug-label border-bottom border-secondary pb-2 mb-2">// TOKENIZED IDs</div>
                 <div id="token-ids">Waiting for input...</div>
-                <div class="tok-legend">Each color block = one token. Matching colors in the two panels above are the same token.</div>
+                <div class="tok-legend">Each block is one token. Read both lists in order. Colors repeat after eight tokens.</div>
             </div>
+            <details id="pairs" class="mt-2" hidden>
+                <summary>Token and ID pairs</summary>
+                <p class="field-hint">Spaces and line breaks are shown as “space” and “line break”. A single character can span several tokens. Each partial piece may appear as �.</p>
+                <ol id="pair-list"></ol>
+            </details>
         </div>
     </div>
 </section>
@@ -145,14 +153,14 @@
 
 <section class="reflection-container" aria-labelledby="reflection-title">
     <h3 id="reflection-title" class="uga-accent mb-3">Reflection &amp; Discussion Guide</h3>
-    
+
     <div class="row text-dark">
       <div class="col-md-12">
         Think about the following questions:
       <ol>
         <li> What tokens appear in addition to the text that you see directly in the chatroom interface? How are they useful?</li>
         <li> Look at where the token-color boundaries fall in the raw string. Do they line up with whole words, sub-word pieces, or something else?</li>
-        <li> How might what you've seen here explain why ChatGPT doesn't know the number of 'r's in 'strawberry'?</li>
+        <li> Why might a model find it hard to count the letter “r” in “strawberry”?</li>
         <li> How do you think this mode of thinking about language differs from how humans think of language?</li>
      </ol>
       </div>
@@ -171,223 +179,96 @@
   </div>
 </section>
 
-    
+
 <script type="module">
-    // Upgraded from 3.0.0-alpha.19 (a very early alpha from the initial
-    // v3 development cycle) to the current stable v3 release -- the
-    // "Unsupported type for tensor data" crash in addPastKeyValues looks
-    // like exactly the kind of KV-cache bug that's been fixed since.
-    import { pipeline, AutoTokenizer, TextStreamer, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-
-    // Force CPU/WASM and stay on main thread to avoid Worker SecurityErrors
-    // (this "proxy" is a separate mechanism from the WASM thread pool
-    // below, so it's safe to keep off while still enabling threads).
-    env.allowLocalModels = false;
-    env.backends.onnx.wasm.proxy = false;
-
-    // Multi-threaded WASM (SIMD + threads) needs SharedArrayBuffer, which
-    // is only available when the page is cross-origin isolated (COOP/COEP
-    // headers). Falls back to the safe single-threaded default otherwise.
-    // Only matters for the WASM fallback path below -- ignored on WebGPU.
-    if (typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated) {
-        env.backends.onnx.wasm.numThreads = navigator.hardwareConcurrency || 4;
-    }
-
-    // NOTE: onnx-community/Supra-1.5-50M-Instruct-exp-ONNX turned out to be
-    // an incomplete auto-conversion -- it's missing tokenizer.json and has
-    // no q8 shard. Swapped to a well-established, similarly tiny (135M
-    // param) model with a full quantization ladder and a confirmed-working
-    // tokenizer instead.
+    let pipeline, AutoTokenizer, TextStreamer, env;
     const MODEL_ID = 'onnx-community/SmolLM2-135M-Instruct-ONNX';
     const NUM_TOKEN_COLORS = 8;
 
     let generator;
     let tokenizer;
     let messages = [];
-    let activeDevice = '';
-    let activeDtype = '';
     const addBtn = document.getElementById('add-btn');
     const genBtn = document.getElementById('gen-btn');
     const input = document.getElementById('user-input');
     const hint = document.getElementById('message-status');
 
     function readyStatus() {
-        document.getElementById('status').innerText = `ONNX ENGINE READY (${activeDevice.toUpperCase()}/${activeDtype.toUpperCase()})`;
+        status.textContent = 'Ready for replies.';
     }
+
+    const retry = document.getElementById('retry');
+    const auto = document.getElementById('auto-gen-toggle');
+    const status = document.getElementById('status');
+    let busy = false;
+    let loading = false;
+    let failed = false;
 
     function enableActions() {
-        addBtn.disabled = false;
-        genBtn.disabled = !messages.length;
-        genBtn.innerText = 'GENERATE RESPONSE';
-        hint.textContent = 'Ready. Choose Add or press Enter to send a message.';
-    }
-
-    function loadFailed(err) {
-        document.getElementById('status').innerText = `INIT ERROR: ${describeError(err)}`;
-        genBtn.innerText = 'MODEL UNAVAILABLE';
-        hint.textContent = 'The model could not load. Copy your draft before reloading the page to try again.';
-    }
-
-    function makeProgressCallback(device, dtype) {
-        // Tracks per-file progress so we can tell when every shard has
-        // actually finished downloading, vs. just the most recent one.
-        const fileProgress = {};
-        const label = `${device.toUpperCase()}/${dtype.toUpperCase()}`;
-        return (p) => {
-            if (p.status === 'ready') {
-                // The separate tokenizer for the student panels is not ready yet.
-                document.getElementById('status').innerText = `PREPARING TOKENIZER (${label})...`;
-            } else if (p.status === 'progress' || p.status === 'initiate' || p.status === 'done') {
-                const fileLabel = p.file ? p.file.split('/').pop() : 'shard';
-                const pct = p.status === 'done' ? 100 : Math.round(p.progress ?? 0);
-                fileProgress[fileLabel] = pct;
-
-                const allDone = Object.values(fileProgress).every(v => v >= 100);
-                if (allDone && Object.keys(fileProgress).length > 0) {
-                    // Downloads are done, but the model still needs to be
-                    // parsed into an ONNX Runtime / WebGPU session (graph
-                    // load + kernel setup). There's no byte-progress for
-                    // this step, so we just flag that it's happening.
-                    document.getElementById('status').innerText = `COMPILING MODEL (${label})...`;
-                } else {
-                    document.getElementById('status').innerText =
-                        `LOADING (${label})... ${fileLabel} ${pct}%`;
-                }
-            } else {
-                document.getElementById('status').innerText = `LOADING (${label})...`;
-            }
-        };
-    }
-
-    async function loadPipeline(device, dtype) {
-        return pipeline('text-generation', MODEL_ID, {
-            dtype,
-            device,
-            progress_callback: makeProgressCallback(device, dtype)
-        });
-    }
-
-    async function detectWebGPU() {
-        // navigator.gpu can exist even where there's no real adapter
-        // behind it (e.g. sandboxed preview iframes). Calling pipeline()
-        // with device:'webgpu' in that case doesn't just fail cleanly --
-        // it appears to leave onnxruntime-web's execution-provider state
-        // broken, which then also breaks the WASM fallback attempts. So
-        // probe for a real adapter first and never call pipeline() with
-        // device:'webgpu' unless one actually exists.
-        if (typeof navigator === 'undefined' || !navigator.gpu) return false;
-        try {
-            const adapter = await navigator.gpu.requestAdapter();
-            return !!adapter;
-        } catch (err) {
-            return false;
+        addBtn.disabled = busy || !tokenizer || (!generator && auto.checked);
+        genBtn.disabled = busy || !generator || !messages.length;
+        retry.disabled = loading || busy;
+        auto.disabled = busy || failed;
+        if (busy) return;
+        genBtn.textContent = generator ? 'Generate response' : loading ? 'Loading model…' : 'Replies unavailable';
+        if (!tokenizer) {
+            hint.textContent = failed ? 'Check your connection and retry. Your draft is still here.' : 'You can type while the tokenizer loads.';
+        } else if (failed) {
+            hint.textContent = 'You can still choose Add to study tokens. Retry loading for AI replies.';
+        } else if (!generator) {
+            hint.textContent = auto.checked ? 'Turn off automatic replies to explore tokens while the model loads.' : 'Choose Add to see tokens now. Replies are still loading.';
+        } else {
+            hint.textContent = auto.checked ? 'Choose Add or press Enter to send a message.' : 'Choose Add to see tokens. Choose Generate response for a reply.';
         }
     }
-
-    // Formats a caught value into something actually readable. Errors
-    // thrown from deep inside onnxruntime-web / the fetch-buffer code
-    // sometimes surface as a bare number or a non-Error object instead of
-    // a proper Error, which is why students were only ever seeing a raw
-    // byte count in the console with no indication of what failed.
-    function describeError(err) {
-        if (err instanceof Error) {
-            return `${err.name}: ${err.message}`;
-        }
-        if (typeof err === 'number') {
-            return `Non-Error failure (raw value: ${err}) -- likely a memory allocation limit hit while downloading/decoding model weights.`;
-        }
-        try {
-            return JSON.stringify(err);
-        } catch {
-            return String(err);
-        }
-    }
+    auto.addEventListener('change', enableActions);
 
     async function init() {
-        // WebGPU runs matrix multiplies on the GPU instead of single/
-        // multi-threaded WASM on the CPU -- typically several times
-        // faster for LLM inference. Try it first (with a quant level
-        // suited to GPU execution), then fall back through a WASM ladder
-        // for browsers/devices without a real WebGPU adapter.
-        const attempts = [];
-        if (await detectWebGPU()) {
-            attempts.push({ device: 'webgpu', dtype: 'q4f16' });
-            attempts.push({ device: 'webgpu', dtype: 'fp16' });
-        } else {
-            console.info('No WebGPU adapter available in this environment; using WASM.');
-        }
-        // WASM fallback ladder, ordered smallest-download-first (q4 -> q8
-        // -> fp16 -> fp32). Students were hitting load failures in real
-        // browsers on the hosted page, and every failed attempt -- across
-        // every dtype -- died at the *same* allocation size, which points
-        // to a memory ceiling rather than a bad file. Trying the smallest
-        // weights first maximizes the odds of a successful load on
-        // memory-constrained devices (older laptops, Chromebooks,
-        // tablets), at the cost of q4 being somewhat slower than q8 once
-        // it's actually running on plain WASM (no GPU kernels to
-        // accelerate 4-bit ops there). Reliability is worth that
-        // trade-off for a whole-class in-browser demo.
-        attempts.push({ device: 'wasm', dtype: 'q4' });
-        attempts.push({ device: 'wasm', dtype: 'q8' });
-        attempts.push({ device: 'wasm', dtype: 'fp16' });
-        attempts.push({ device: 'wasm', dtype: 'fp32' });
-
-        let lastErr;
-        for (const { device, dtype } of attempts) {
-            try {
-                generator = await loadPipeline(device, dtype);
-                activeDevice = device;
-                activeDtype = dtype;
-                lastErr = null;
-                break;
-            } catch (err) {
-                console.warn(`${device}/${dtype} unavailable, trying next option: ${describeError(err)}`, err);
-                lastErr = err;
-            }
-        }
-
-        if (lastErr) {
-            loadFailed(lastErr);
-            console.error('All device/dtype attempts failed:', lastErr);
-            return;
-        }
-
+        if (loading || busy || generator) return;
+        const isRetry = failed;
+        const restore = document.activeElement === retry;
+        loading = true;
+        failed = false;
+        retry.hidden = true;
+        status.textContent = 'Loading the tokenizer…';
+        enableActions();
+        if (restore) input.focus();
         try {
-            tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID);
-            readyStatus();
+            ({ pipeline, AutoTokenizer, TextStreamer, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1'));
+            env.allowLocalModels = false;
+            env.backends.onnx.wasm.proxy = false;
+            if (globalThis.crossOriginIsolated) env.backends.onnx.wasm.numThreads = navigator.hardwareConcurrency || 4;
+            // A failed download can leave unusable weights in the browser cache.
+            // A retry bypasses those entries without deleting other course data.
+            env.useBrowserCache = !isRetry;
+            tokenizer ??= await AutoTokenizer.from_pretrained(MODEL_ID);
             enableActions();
-
-            // Surface the environment constraints that most affect speed --
-            // these don't throw errors, they just silently make inference
-            // slower, so they're easy to miss without checking explicitly.
-            const isolated = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
-            const threads = isolated ? (navigator.hardwareConcurrency || 4) : 1;
-            console.info(
-                `[diagnostics] device=${activeDevice} dtype=${activeDtype} ` +
-                `crossOriginIsolated=${isolated} wasmThreads=${threads} ` +
-                `navigator.gpu=${typeof navigator !== 'undefined' && !!navigator.gpu}`
-            );
-            const diag = document.getElementById('diagnostics');
-            if (diag) {
-                diag.innerText =
-                    `${activeDevice.toUpperCase()}/${activeDtype.toUpperCase()}, ` +
-                    `${threads} thread${threads === 1 ? '' : 's'}` +
-                    (isolated ? '' : ' (not cross-origin isolated -- threads capped at 1)');
-            }
+            // Keep the small tokenizer available even when generation cannot start.
+            // Start with one compact CPU model. A failed GPU session can prevent
+            // subsequent CPU initialization in this same runtime.
+            status.textContent = 'Tokenizer ready. Loading the reply model…';
+            generator = await pipeline('text-generation', MODEL_ID, {
+                device: 'wasm', dtype: 'q4',
+                progress_callback(p) {
+                    if (!loading || p.status !== 'progress' || !p.file?.endsWith('.onnx')) return;
+                    status.textContent = Number.isFinite(p.progress) && p.progress > 0 && p.progress <= 100
+                        ? 'Loading the reply model… ' + Math.round(p.progress) + '%'
+                        : 'Loading the reply model…';
+                }
+            });
+            readyStatus();
         } catch (err) {
-            loadFailed(err);
-            console.error(err);
+            console.error('Model setup failed', err);
+            failed = true;
+            if (tokenizer) auto.checked = false;
+            status.textContent = tokenizer ? 'Tokenizer ready. The reply model could not load.' : 'The tokenizer could not load.';
+            retry.hidden = false;
+        } finally {
+            loading = false;
+            enableActions();
         }
     }
-
-
-
-    function escapeHtml(str) {
-        return str
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;');
-    }
+    retry.addEventListener('click', init);
 
     // Builds the exact string the model will actually receive (using the
     // model's own chat template when available), then tokenizes THAT
@@ -414,18 +295,31 @@
         const { input_ids } = await tokenizer(rawString, { add_special_tokens: false });
         const ids = Array.from(input_ids.data);
 
-        let rawHtml = '';
-        let idsHtml = '';
+        const pairs = document.createDocumentFragment();
+        const parts = document.createDocumentFragment();
+        const numbers = document.createDocumentFragment();
         ids.forEach((id, i) => {
             const colorClass = `tok-c${i % NUM_TOKEN_COLORS}`;
             const piece = tokenizer.decode([id], { skip_special_tokens: false });
-            const displayPiece = piece.length ? escapeHtml(piece) : '\u2205'; // empty-set sign for empty pieces
-            rawHtml += `<span class="${colorClass}" title="id ${id}">${displayPiece}</span>`;
-            idsHtml += `<span class="token ${colorClass}">${id}</span>`;
+            const row = document.createElement('li');
+            const label = piece.replaceAll(' ', ' [space] ').replaceAll('\n', ' [line break] ').replaceAll('\t', ' [tab] ');
+            row.textContent = (label || '[empty]') + ' · ID ' + id;
+            pairs.append(row);
+            const part = document.createElement('span');
+            part.className = colorClass;
+            part.title = 'ID ' + id;
+            part.textContent = piece || '∅';
+            parts.append(part);
+            const number = document.createElement('span');
+            number.className = 'token ' + colorClass;
+            number.textContent = String(id);
+            numbers.append(number);
         });
 
-        document.getElementById('raw-string').innerHTML = rawHtml || 'Waiting for input...';
-        document.getElementById('token-ids').innerHTML = idsHtml || 'Waiting for input...';
+        document.getElementById('pair-list').replaceChildren(pairs);
+        document.getElementById('pairs').hidden = false;
+        document.getElementById('raw-string').replaceChildren(parts);
+        document.getElementById('token-ids').replaceChildren(numbers);
     }
 
     async function refreshUI() {
@@ -458,9 +352,14 @@
     async function submitTurn(addMessage) {
         if ((addMessage ? addBtn : genBtn).disabled) return;
         const val = input.value.trim();
-        if (addMessage && !val) return;
+        if (addMessage && !val) {
+            hint.textContent = 'Type a word or message first.';
+            input.focus();
+            return;
+        }
         const reply = !addMessage || document.getElementById('auto-gen-toggle').checked;
-        addBtn.disabled = genBtn.disabled = true;
+        busy = true;
+        enableActions();
         hint.textContent = 'Please wait. You can draft your next message now.';
         try {
             if (addMessage) {
@@ -470,8 +369,10 @@
             }
             if (reply) await generateResponse();
         } catch (err) {
-            document.getElementById('status').innerText = `MESSAGE ERROR: ${describeError(err)}`;
+            console.error('Could not display tokens', err);
+            status.textContent = 'Could not display tokens. Try a shorter message.';
         } finally {
+            busy = false;
             enableActions();
         }
     }
@@ -488,16 +389,9 @@
     });
 
     async function generateResponse() {
-        genBtn.innerText = "RUNNING INFERENCE...";
+        genBtn.innerText = "Preparing a reply…";
 
-        // Stream tokens into an empty bubble as they're generated instead
-        // of waiting silently for the whole reply -- same total time on
-        // slow (WASM) backends, but feels far more responsive, and on
-        // WebGPU the first tokens genuinely do arrive much sooner.
-        // Show a thinking indicator immediately -- there's real latency
-        // between hitting generate and the first token arriving (prompt
-        // processing / prefill), which otherwise just looks like nothing
-        // is happening.
+        // Show the pending reply until the first token arrives.
         const box = document.getElementById('chat-box');
         const turn = document.createElement('li');
         turn.className = 'chat-turn ai thinking';
@@ -525,32 +419,32 @@
         const stillWorkingTimer = setInterval(() => {
             const elapsedSec = Math.round((performance.now() - genStartedAt) / 1000);
             document.getElementById('status').innerText =
-                `GENERATING (${activeDevice.toUpperCase()}/${activeDtype.toUpperCase()}) -- ${elapsedSec}s elapsed...`;
+                `Writing a reply… ${elapsedSec} s`;
         }, 1000);
 
-        const streamer = new TextStreamer(tokenizer, {
-            skip_prompt: true,
-            skip_special_tokens: true,
-            callback_function: (chunk) => {
-                if (!firstTokenReceived) {
-                    firstTokenReceived = true;
-                    clearInterval(stillWorkingTimer);
-                    console.timeEnd('[gen] time-to-first-token');
-                    document.getElementById('status').innerText = 'STREAMING RESPONSE...';
-                    turn.classList.remove('thinking');
-                    bubble.innerHTML = '';
-                    genBtn.innerText = "STREAMING RESPONSE...";
-                }
-                streamedText += chunk;
-                bubble.innerText = streamedText;
-                box.scrollTop = box.scrollHeight;
-            }
-        });
-
         try {
-            const output = await generator(messages, { 
-                max_new_tokens: 60, 
-                temperature: 0.6, 
+            const streamer = new TextStreamer(tokenizer, {
+                skip_prompt: true,
+                skip_special_tokens: true,
+                callback_function: (chunk) => {
+                    if (!firstTokenReceived) {
+                        firstTokenReceived = true;
+                        clearInterval(stillWorkingTimer);
+                        console.timeEnd('[gen] time-to-first-token');
+                        document.getElementById('status').innerText = 'Writing a reply…';
+                        turn.classList.remove('thinking');
+                        bubble.innerHTML = '';
+                        genBtn.innerText = "Writing a reply…";
+                    }
+                    streamedText += chunk;
+                    bubble.innerText = streamedText;
+                    box.scrollTop = box.scrollHeight;
+                }
+            });
+
+            const output = await generator(messages, {
+                max_new_tokens: 60,
+                temperature: 0.6,
                 do_sample: true,
                 streamer
             });
@@ -567,8 +461,8 @@
             console.error('Generation failed:', err);
             clearInterval(stillWorkingTimer);
             turn.classList.remove('thinking');
-            bubble.innerText = `⚠️ Generation failed -- ${describeError(err)}`;
-            document.getElementById('status').innerText = `GENERATION ERROR: ${describeError(err)}`;
+            bubble.innerText = "No reply arrived. Choose Generate response to try again.";
+            status.textContent = "The reply failed. Your message is still here.";
         } finally {
             clearInterval(stillWorkingTimer);
         }
