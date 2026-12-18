@@ -1,4 +1,4 @@
-/* Only the smoothing controls, comparison charts, calculation and practice questions. */
+/* Only the smoothing controls, comparison charts and calculations. */
 .smoothing-app .stage-content { min-width: 0; font-size: 16px; }
 .smoothing-app .stage-content > p:first-child { margin-top: 0; }
 .alpha-controls { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 20px; align-items: end; }
@@ -17,15 +17,6 @@
 .smoothing-table thead th { background: var(--panel-alt); }
 .smoothing-table tfoot { font-weight: 700; }
 .smoothing-formula { font-family: "Merriweather Sans", sans-serif; overflow-wrap: anywhere; }
-.smoothing-quiz + .smoothing-quiz { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--border-strong); }
-.smoothing-quiz fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.smoothing-quiz legend { float: none; width: 100%; margin-bottom: 14px; font: 700 17px/1.6 "Merriweather Sans", sans-serif; }
-.smoothing-choice { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border-strong); border-radius: 6px; font: 16px/1.5 "Merriweather Sans", sans-serif; cursor: pointer; }
-.smoothing-choice:has(input:checked) { border-color: var(--olympic); background: #edf5f6; }
-.smoothing-choice input { width: 18px; height: 18px; flex: 0 0 18px; accent-color: var(--olympic); }
-.smoothing-choice:has(input:disabled) { cursor: default; }
-.smoothing-quiz-feedback { font: 16px/1.6 "Merriweather Sans", sans-serif; margin-bottom: 0; }
-.smoothing-quiz-feedback:not(:empty) { padding: 14px 16px; border: 1px solid var(--border-strong); border-left: 4px solid var(--olympic); border-radius: 0 6px 6px 0; background: var(--panel-alt); }
 @media (max-width: 760px) {
   .smoothing-table-hint { display: block; margin: 0 0 8px; }
   .smoothing-table-hint + .smoothing-table-scroll { margin-top: 0; }
@@ -162,7 +153,7 @@
 .smoothing-app .comparison-change { font-size: .85rem; color: var(--muted); }
 .smoothing-app .comparison-line {
   display: grid;
-  grid-template-columns: 5.2rem minmax(0, 1fr) minmax(4.5rem, auto);
+  grid-template-columns: 5.2rem minmax(0, 1fr) 5.5rem;
   gap: .5rem;
   align-items: center;
   margin: .15rem 0;
@@ -206,7 +197,7 @@
   .smoothing-app .mode-panel { padding: .85rem; }
   .smoothing-app .practice-overview, .smoothing-app .explore-controls { padding: .75rem; }
   .smoothing-app .comparison-line {
-    grid-template-columns: 4.2rem minmax(0, 1fr) minmax(3.65rem, auto);
+    grid-template-columns: 4.2rem minmax(0, 1fr) 4.8rem;
     column-gap: .3rem;
     font-size: .8rem;
   }
@@ -215,3 +206,15 @@
   .smoothing-app .comparison-fill { background: CanvasText; forced-color-adjust: none; }
   .smoothing-app .mode-switch button[aria-pressed="true"] { border: 3px solid Highlight; }
 }
+
+.smoothing-app .traced { background-color:#edf5f6; box-shadow:inset 4px 0 var(--olympic); }
+.smoothing-app #inflated-rows li, .smoothing-app .comparison-words li { padding-inline-start:.6rem; }
+.smoothing-app .traced strong, .smoothing-app .traced th { text-decoration:underline; text-underline-offset:.18em; }
+.smoothing-app .smoothing-table .traced th:first-child { background:#edf5f6; box-shadow:inset 4px 0 var(--olympic); }
+.smoothing-app #pair-scores { display:grid; gap:.55rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); margin:1rem 0; }
+.smoothing-app #pair-scores button { background:white; border:1px solid var(--border-strong); border-radius:6px; padding:.65rem; font:inherit; font-variant-numeric:tabular-nums; color:var(--text); cursor:pointer; overflow-wrap:anywhere; }
+.smoothing-app #pair-scores strong { display:block; }
+.smoothing-app #pair-scores button[aria-pressed=true] { background:#fbeef1; border-color:var(--uga-red); color:#8b0924; box-shadow:inset 0 -3px var(--uga-red); }
+
+/* The underlined setup video is a supporting link, below the feedback heading. */
+.applet-feedback-card .applet-feedback-card__tutorial { font-weight:400; }

@@ -686,6 +686,25 @@ h3 {
 .reflection-notes > label { font-size: 1rem; }
 .reflection-notes .btn-row { margin-bottom: 4px; }
 
+/* ---------- Check your understanding (multiple-choice quick checks) ---------- */
+/* Short self-check questions at the end of the Reflection & Discussion Guide,
+   under an h4 "Check your understanding", first in the guide, before the
+   after the discussion questions. All text inherits the card's font (Merriweather
+   serif, 1.2rem, weight 400, line-height 1.6), so the question, choices, hint and
+   feedback look exactly like the discussion questions. Don't set a font, size,
+   weight or line-height here or in page CSS. */
+.check-quiz + .check-quiz { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--border-strong); }
+.check-quiz fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.check-quiz legend { float: none; width: 100%; margin-bottom: 14px; font: inherit; }
+.check-quiz__hint { font: inherit; }
+.check-choice { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border-strong); border-radius: 6px; font: inherit; cursor: pointer; }
+.check-choice:has(input:checked) { border-color: var(--olympic); background: #edf5f6; }
+.check-choice input { width: 18px; height: 18px; flex: 0 0 18px; accent-color: var(--olympic); }
+.check-choice:has(input:disabled) { cursor: default; }
+.check-quiz__feedback { font: inherit; margin-bottom: 0; }
+.check-quiz:last-of-type { margin-bottom: 2rem; }
+.check-quiz__feedback:not(:empty) { padding: 14px 16px; border: 1px solid var(--border-strong); border-left: 4px solid var(--olympic); border-radius: 0 6px 6px 0; background: var(--panel-alt); }
+
 /* ---------- Chat: conversation log + composer ---------- */
 /* One conversation look for every applet that shows a chat. Human turns sit
    left in grey, AI turns sit right in a teal tint; each turn has a small

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activity 3C: Backoff and Interpolation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;0,800;1,400&family=Merriweather+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="backoff-interpolation/applet.css">
+</head>
+<body class="page--responsive-cards page--compact-end">
+<a class="skip-link" href="#main">Skip to activity</a>
+<header class="page-header">
+  <h1><a href="https://linguistics.uga.edu/">University of Georgia</a></h1>
+  <h2><a href="../index.html">Quantitative Linguistics Webapps</a></h2>
+</header>
+<main id="main" tabindex="-1">
+  <section class="lesson-container" aria-labelledby="activity-title">
+    <h3 id="activity-title" class="h3 mb-4">Activity 3C: Backoff and Interpolation</h3>
+    <h4 class="uga-accent">Learning Objectives</h4>
+    <ul>
+      <li><strong>Trace</strong> how a model predicts a word from a shorter history.</li>
+      <li><strong>Calculate</strong> how much probability a discount frees and which words share it.</li>
+      <li><strong>Explain</strong> why a frequent word can receive a small share under Kneser–Ney smoothing.</li>
+    </ul>
+    <h4 class="uga-accent">Background</h4>
+    <p>Suppose you have read “chocolate is sweet” and “tea is bitter.” How would you score “chocolate is bitter”? Backoff looks for a shorter history when evidence is missing. Interpolation combines evidence from several orders, even for a phrase you have seen.</p>
+    <p>Discounting sets aside some of the counts of observed words. The model must decide how to distribute the corresponding probability. A word that occurs often may have very few different words before it.</p>
+    <h4 class="uga-accent">Instructions</h4>
+    <ol>
+      <li>Open the <a class="activity-link" href="#lab" data-open="tutorial">Tutorial</a> and choose any lesson. Make a prediction or use Next to see the calculation one step at a time.</li>
+      <li>Use <a class="activity-link" href="#lab" data-open="exercise">Exercise</a> to practice with a different target after the tutorial. Check each step before continuing.</li>
+      <li>In <a class="activity-link" href="#lab" data-open="exploration">Exploration</a>, vary a sentence count or a weight. Choose <a class="activity-link" href="#lab" data-open="compare">Compare methods</a> to see the same prediction side by side.</li>
+    </ol>
+  </section>
+
+  <section id="lab" class="app-wrapper backoff" aria-labelledby="applet-title">
+    <div class="hero hero--text-only">
+      <div class="hero-text">
+        <h2 id="applet-title">Which word <span>comes next?</span></h2>
+        <p>Follow the evidence from a whole phrase down to a single word.</p>
+      </div>
+    </div>
+    <noscript><p class="error-text">Enable JavaScript to run these calculations and check your work.</p></noscript>
+    <div class="bo-lab">
+      <div class="bo-controls">
+        <div class="field">
+          <label for="method">Lesson</label>
+          <select id="method" aria-controls="lesson">
+            <optgroup label="3.5 / Week 3">
+              <option value="score">1. Stupid Backoff</option>
+              <option value="linear">2. Linear interpolation</option>
+            </optgroup>
+            <optgroup label="3.6 / Absolute discounting and Katz">
+              <option value="discount">3. Absolute discounting</option>
+              <option value="katz">4. Katz backoff</option>
+            </optgroup>
+            <optgroup label="3.6 / Kneser–Ney">
+              <option value="kn">5. Kneser–Ney backoff</option>
+              <option value="mix">6. Kneser–Ney interpolation</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="field"><label for="context">History</label><select id="context">
+          <option value="chocolate">chocolate is</option><option value="boy">boy</option>
+          <option value="dog">dog</option><option value="missing">sweet is (unseen)</option>
+        </select></div>
+        <div class="field"><label for="target">Next word</label><select id="target"></select></div>
+      </div>
+      <div class="btn-row bo-modes" role="group" aria-label="Learning mode">
+        <button type="button" class="btn-uga-outline" data-mode="tutorial" aria-controls="lesson" aria-pressed="true">Tutorial</button>
+        <button type="button" class="btn-uga-outline" data-mode="exercise" aria-controls="lesson" aria-pressed="false">Exercise</button>
+        <button type="button" class="btn-uga-outline" data-mode="exploration" aria-controls="lesson" aria-pressed="false">Exploration</button>
+        <button type="button" class="btn-uga-outline" data-mode="compare" aria-controls="lesson" aria-pressed="false">Compare methods</button>
+      </div>
+      <p id="storage" class="field-hint" role="status"></p>
+      <section id="lesson" aria-labelledby="lesson-title">
+        <p class="bo-caption" id="chapter"></p>
+        <h3 id="lesson-title" tabindex="-1"></h3>
+        <div id="sample"></div>
+        <div id="controls" hidden>
+          <p>Try repeating the first sentence. What changes when the same word pairs occur again?</p>
+          <p class="field-hint" id="param-hint">Changes apply immediately to this history across all methods. Changing a value restarts its predictions and exercises. Use 1 to 20 copies, a discount of 0 to 20 and weights that sum to 1. Use up to four decimal places.</p>
+          <div class="bo-params" id="params"></div>
+          <div class="btn-row"><button type="button" class="btn-uga-outline" id="defaults">Restore example values</button></div>
+        </div>
+        <p class="error-text" id="parameter-error" role="alert"></p>
+        <div id="work"></div>
+        <p class="field-hint" id="update" role="status"></p>
+      </section>
+      <div class="btn-row">
+        <button id="reset" class="btn-reset" type="button" aria-describedby="reset-help">Reset activity</button>
+        <a class="activity-link" href="#reflection-title">Go to reflection</a>
+      </div>
+      <p id="reset-help" class="field-hint">Clears only Activity 3C’s saved progress and quick checks. Your reflection notes stay here.</p>
+    </div>
+  </section>
+
+  <section class="reflection-container" aria-labelledby="reflection-title">
+    <h3 id="reflection-title" class="uga-accent mb-3">Reflection &amp; Discussion Guide</h3>
+    <h4 class="uga-accent">Check your understanding</h4>
+    <form id="quiz-1" class="check-quiz" novalidate>
+      <fieldset id="quiz-1-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-1-question" aria-describedby="quiz-1-hint quiz-1-feedback">
+        <legend id="quiz-1-question">1. The trigram is observed. Which method still uses lower orders with positive weights?</legend>
+        <p id="quiz-1-hint" class="check-quiz__hint">Choose one answer before checking this question.</p>
+        <label class="check-choice" for="orders-total"><input id="orders-total" type="radio" name="orders" value="stupid" required><span>Stupid Backoff</span></label>
+        <label class="check-choice" for="orders-correct"><input id="orders-correct" type="radio" name="orders" value="correct" required><span>Linear interpolation</span></label>
+        <label class="check-choice" for="orders-vocab"><input id="orders-vocab" type="radio" name="orders" value="katz" required><span>Katz backoff</span></label>
+      </fieldset>
+      <div class="btn-row"><button id="quiz-1-check" class="btn-uga" type="submit">Check answer 1</button><button id="quiz-1-retry" class="btn-uga-outline" type="button" hidden>Retry question 1</button></div>
+      <p id="quiz-1-feedback" class="check-quiz__feedback" role="status" aria-live="polite"></p>
+    </form>
+    <form id="quiz-2" class="check-quiz" novalidate>
+      <fieldset id="quiz-2-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-2-question" aria-describedby="quiz-2-hint quiz-2-feedback">
+        <legend id="quiz-2-question">2. A word occurs ten times, always after the same word. What is its continuation weight before normalization?</legend>
+        <p id="quiz-2-hint" class="check-quiz__hint">Choose one answer before checking this question.</p>
+        <label class="check-choice" for="continuation-zero"><input id="continuation-zero" type="radio" name="continuation" value="zero" required><span>0</span></label>
+        <label class="check-choice" for="continuation-correct"><input id="continuation-correct" type="radio" name="continuation" value="correct" required><span>1</span></label>
+        <label class="check-choice" for="continuation-winner"><input id="continuation-winner" type="radio" name="continuation" value="winner" required><span>10</span></label>
+      </fieldset>
+      <div class="btn-row"><button id="quiz-2-check" class="btn-uga" type="submit">Check answer 2</button><button id="quiz-2-retry" class="btn-uga-outline" type="button" hidden>Retry question 2</button></div>
+      <p id="quiz-2-feedback" class="check-quiz__feedback" role="status" aria-live="polite"></p>
+    </form>
+    <h4 class="uga-accent">Discussion questions</h4>
+    <ol>
+      <li>After <strong>chocolate is</strong>, compare <em>sweet</em>, <em>bitter</em> and <em>tea</em>. How many times does Stupid Backoff shorten the history for each? Why would these scores be unsuitable for perplexity?</li>
+      <li>After <strong>boy</strong>, set δ to 0.1. How can 0.2 counts amount to only 0.1 in probability?</li>
+      <li>Why does <em>dog</em> get a smaller share under Kneser–Ney backoff than under Katz backoff? Repeat the first sentence. Why does the Katz share of <em>dog</em> stay fixed while the share of <em>the</em> changes?</li>
+      <li>Switch the target to <em>saw</em>. How does the set of words sharing the discount change when you turn to Kneser–Ney interpolation?</li>
+    </ol>
+    <div class="reflection-notes field">
+      <label for="reflection">Write down your thoughts</label>
+      <textarea id="reflection" rows="5" maxlength="4000"></textarea>
+      <div class="btn-row">
+        <button class="btn-uga bo-download" type="button" data-download-notes>
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+            <path d="M10 2v11m-5-5 5 5 5-5M2 13v5h16v-5"/>
+          </svg>
+          Download my notes
+        </button>
+        <span class="field-hint" role="status" data-download-status></span>
+      </div>
+      <p class="field-hint">Your notes stay in this browser and are not submitted to your instructor. Download them before you close this page.</p>
+    </div>
+  </section>
+</main>
+
+<section class="applet-feedback-card applet-feedback-card--followed" aria-labelledby="applet-feedback-heading">
+  <div class="applet-feedback-card__content">
+    <div>
+      <h2 id="applet-feedback-heading">Help us improve this applet</h2>
+      <a class="applet-feedback-card__tutorial" href="https://kaltura.uga.edu/media/t/1_bhor4qfq" target="_blank" rel="noopener noreferrer">New to GitHub? Watch the setup video <span class="visually-hidden">(opens in a new tab)</span></a>
+    </div>
+    <a class="applet-feedback-card__button" href="https://github.com/uga-ling4570/applets-6571e/issues/new?template=applet-feedback.yml&amp;title=%5BApplet%20feedback%5D%20Activity%203C%3A%20Backoff%20and%20Interpolation&amp;applet=Activity%203C%3A%20Backoff%20and%20Interpolation&amp;source-url=https%3A%2F%2Fuga-ling4570.github.io%2Fapplets-6571e%2Fmodule_3%2F3C_backoff_interpolation.html" target="_blank" rel="noopener noreferrer">Report a problem or give feedback <span class="visually-hidden">(opens in a new tab)</span></a>
+  </div>
+</section>
+<footer class="source-card" aria-labelledby="sources-title">
+  <h3 id="sources-title">Sources &amp; permissions</h3>
+  <p>Adapted for LING6571E from the course lessons on <a href="https://uga.view.usg.edu/d2l/le/lessons/3911929/topics/64451700">backoff and interpolation</a>, <a href="https://uga.view.usg.edu/d2l/le/lessons/3911929/topics/64451708">absolute discounting and Katz</a> and <a href="https://uga.view.usg.edu/d2l/le/lessons/3911929/topics/64451718">Kneser–Ney</a> (eLC sign-in required). The four dog and boy sentences come from the course. The chocolate sample expands the lesson phrase with new teaching data. The calculations use a single discount stage to isolate each choice.</p>
+</footer>
+<script src="../reflection-notes.js" defer></script>
+<script src="backoff-interpolation/core.js" defer></script>
+<script src="backoff-interpolation/lessons.js" defer></script>
+<script src="backoff-interpolation/applet.js" defer></script>
+</body>
+</html>

@@ -34,6 +34,11 @@
   const rawCounts = rows.map(row => row.word + ' ' + row.count).join(', ');
   const inflated = rows.map(row => row.word + ' ' + row.pseudoCount).join(', ');
   const probabilities = rows.map(row => row.word + ' ' + row.pseudoCount + '/' + denominator).join(', ');
+  const formulas = [
+    'For h = drink, c(h,w) is the observed count of w after h. Use c(h,w) + α, then N + αV.',
+    'Original P₀(w | h) = c(h,w) / N. Smoothed Pα(w | h) = (c(h,w) + α) / (N + αV). Multiply by 100 for percentages.',
+    'Reconstituted count = N × Pα(w | h). Use N = 6, the original number of observations.'
+  ];
   const stages = [
     {
       title: 'Add a pseudo-count to every word',
@@ -125,7 +130,7 @@
     heading.tabIndex = -1;
     form.setAttribute('aria-labelledby', heading.id);
     form.append(element('p', 'Step ' + (index + 1) + ' of ' + stages.length, 'step-counter'),
-      heading, element('p', stage.instruction));
+      heading, element('p', formulas[index] + ' ' + stage.instruction));
     if (stage.evidence) form.append(element('p', stage.evidence, 'practice-overview'));
 
     const format = element('p', stage.format, 'field-hint');

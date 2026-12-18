@@ -1,0 +1,106 @@
+/* Only the BLEU modes, word chips, clipping tables and practice fields. */
+.bleu-app { --learning-font: "Merriweather Sans", Arial, sans-serif; }
+
+/* Mode switch and panels (same look as Activity 3B) */
+.bleu-app .mode-switch { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0 0 1.4rem; }
+.bleu-app .mode-switch button {
+  min-height: 44px; padding: .5rem 1.05rem;
+  border: 1px solid var(--border-strong); border-radius: 6px;
+  background: var(--panel); color: var(--text);
+  font: 700 1rem/1.4 var(--learning-font); cursor: pointer;
+}
+.bleu-app .mode-switch button:hover { border-color: var(--uga-red); }
+.bleu-app .mode-switch button[aria-pressed="true"] {
+  border-color: var(--uga-red); box-shadow: inset 0 -3px 0 var(--uga-red);
+  background: #fbeef1; color: #90102a;
+}
+.bleu-app .mode-panel {
+  min-width: 0; padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--line); border-radius: 8px;
+  font: 1rem/1.65 var(--learning-font);
+}
+.bleu-app .mode-panel[hidden] { display: none; }
+.bleu-app .mode-panel > :last-child { margin-bottom: 0; }
+.bleu-app .mode-title { margin: 0 0 .6rem; font: 800 clamp(1.35rem, 2.7vw, 1.75rem)/1.3 "Merriweather", Georgia, serif; }
+.bleu-app .step-counter { margin: 1.25rem 0 .2rem; color: var(--olympic); font: 700 .88rem/1.5 var(--learning-font); }
+.bleu-app .step-heading,
+.bleu-app .explore-block > h4 { margin: .2rem 0 .75rem; color: var(--text); font: 700 1.18rem/1.4 var(--learning-font); }
+.bleu-app .stage-content { min-width: 0; font-size: 16px; }
+
+/* Source text, role list and the reference/summary pair */
+.bleu-source { margin: 1rem 0; }
+.bleu-source figcaption { font-weight: 700; margin-bottom: .3rem; }
+.bleu-source blockquote { margin: 0; padding: .75rem 1rem; border-left: 4px solid var(--border-strong); background: var(--panel-alt); }
+.bleu-roles li { margin-bottom: .4rem; }
+.bleu-pair { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem 1rem; margin: 0 0 1rem; }
+.bleu-pair dt { font-weight: 700; }
+.bleu-pair dd { margin: 0; }
+.bleu-insight { padding: 14px 16px; border-left: 4px solid var(--olympic); background: #edf5f6; border-radius: 0 6px 6px 0; }
+.bleu-formula { font-family: var(--learning-font); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; font-weight: 600; }
+.bleu-counter { margin: .25rem 0 0; }
+
+/* Word chips: credited = shaded and underlined; no credit = dashed and struck through */
+.bleu-tokens__label { margin: .75rem 0 .3rem; font-weight: 700; }
+.bleu-token-list { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .75rem; padding: 0; }
+.bleu-token {
+  display: inline-block; padding: .15rem .55rem;
+  border: 1px solid var(--border-strong); border-radius: 4px; background: var(--panel);
+  font: 500 .95rem/1.6 "IBM Plex Mono", monospace;
+}
+.bleu-token.is-match { border-color: var(--olympic); background: #e3f0f2; box-shadow: inset 0 -3px 0 var(--olympic); }
+.bleu-token.is-miss { border-style: dashed; color: var(--muted); text-decoration: line-through; }
+.bleu-token.is-empty { color: var(--muted); font-style: italic; }
+.bleu-legend { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: 0 0 1rem; padding: 0; font-size: .88rem; color: var(--muted); }
+
+/* Clipping and ranking tables */
+.bleu-table-scroll { max-width: 100%; overflow-x: auto; margin: .5rem 0 1rem; }
+.bleu-table { width: 100%; border-collapse: collapse; font: 15px/1.5 var(--learning-font); font-variant-numeric: tabular-nums; }
+.bleu-table caption { caption-side: top; text-align: left; color: var(--text); font-weight: 700; padding: 0 0 8px; }
+.bleu-table th, .bleu-table td { border-bottom: 1px solid var(--line); padding: 8px; text-align: right; vertical-align: middle; }
+.bleu-table th[scope="row"], .bleu-table thead th:first-child { text-align: left; }
+.bleu-table thead th { background: var(--panel-alt); }
+.bleu-table tfoot { font-weight: 700; }
+.bleu-table tr.is-clipped td:last-child { font-weight: 700; color: #90102a; }
+.bleu-ranking th[scope="row"] { font-weight: 400; min-width: 12rem; }
+.bleu-ranking td:first-child, .bleu-ranking thead th:nth-child(2) { text-align: left; font-weight: 700; }
+
+/* The score */
+.bleu-score { display: inline-flex; align-items: baseline; gap: .75rem; margin: .5rem 0 1rem; padding: .6rem 1rem; border: 2px solid var(--uga-red); border-radius: 6px; }
+.bleu-score__label { font-weight: 700; }
+.bleu-score strong { color: var(--uga-red); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.bleu-breakdown h5 { margin: 1.25rem 0 .5rem; font: 700 1.05rem/1.4 var(--learning-font); }
+.bleu-part + .bleu-part { border-top: 1px solid var(--line); }
+
+/* Exercise and exploration */
+.bleu-app .practice-overview, .bleu-app .explore-controls {
+  margin-block: 1rem; padding: 1rem;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel-alt);
+}
+.bleu-app .practice-overview > :last-child, .bleu-app .explore-controls > :last-child { margin-bottom: 0; }
+.bleu-app .practice-fields {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .75rem 1rem; margin: .75rem 0 1rem;
+}
+.bleu-app .practice-fields > .field { margin: 0; min-width: 0; }
+.bleu-app .practice-field input[aria-invalid="true"],
+.bleu-app .explore-controls [aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--uga-red); }
+.bleu-app .practice-feedback:not(:empty) {
+  display: block; margin: .75rem 0; padding: .65rem .85rem;
+  border-inline-start: 4px solid var(--olympic); background: var(--panel-alt);
+}
+.bleu-app .practice-field .practice-feedback:not(:empty) { margin: .3rem 0 0; padding: 0; border: 0; color: var(--olympic); background: transparent; }
+.bleu-app .practice-field input[aria-invalid="true"] + .practice-feedback { color: #90102a; }
+.bleu-app .explore-block + .explore-block { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+
+.bleu-app :is(.mode-switch button, .bleu-table-scroll):focus-visible { outline: 3px solid var(--uni-blue); outline-offset: 2px; }
+@media (max-width: 480px) {
+  .bleu-app .mode-switch { gap: .35rem; }
+  .bleu-app .mode-switch button { flex: 1 1 auto; padding-inline: .55rem; }
+  .bleu-app .mode-panel { padding: .85rem; }
+  .bleu-pair { grid-template-columns: minmax(0, 1fr); }
+  .bleu-pair dd { margin-bottom: .5rem; }
+}
+@media (forced-colors: active) {
+  .bleu-token.is-match { border: 3px solid Highlight; }
+  .bleu-app .mode-switch button[aria-pressed="true"] { border: 3px solid Highlight; }
+}

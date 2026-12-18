@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 4: Viterbi Tokenisation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;0,800;1,400&family=Merriweather+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="viterbi/applet.css">
+</head>
+<body class="page--responsive-cards">
+<a class="skip-link" href="#main">Skip to activity</a>
+<header class="page-header">
+  <h1><a href="https://linguistics.uga.edu/">University of Georgia</a></h1>
+  <h2><a href="../index.html">Quantitative Linguistics Webapps</a></h2>
+</header>
+<main id="main" tabindex="-1">
+  <section class="lesson-container" aria-labelledby="activity-title">
+    <h3 id="activity-title" class="h3 mb-4">Module 4: Viterbi Tokenisation</h3>
+    <h4 class="uga-accent">Learning Objectives</h4>
+    <ul>
+      <li><strong>Map</strong> each possible word to an arc between two gaps in a string.</li>
+      <li><strong>Calculate</strong> a path cost from the previous total and a bigram cost.</li>
+      <li><strong>Explain</strong> why two paths at the same gap can both be worth keeping.</li>
+    </ul>
+    <h4 class="uga-accent">Background</h4>
+    <p>Where could you put spaces in <strong>abc</strong>? With a small vocabulary you might read it as <em>a b c</em> or <em>ab c</em>. In a bigram model the cost of <em>c</em> depends on whether it follows <em>b</em> or <em>ab</em>.</p>
+    <p>For a previous word <em>u</em> and a next word <em>v</em>, the cost is C(u, v) = −ln P(v | u). Adding costs gives the negative log of the sequence probability. The most probable path has the lowest total cost. These examples use invented costs for practice.</p>
+    <h4 class="uga-accent">Instructions</h4>
+    <ol>
+      <li>Follow the <a class="activity-link" href="#tutorial">Tutorial</a> from gap 0 to the end. Hover over an arc, focus its label or tap it to find its cost in the table.</li>
+      <li>In <a class="activity-link" href="#exercise">Exercise</a>, draw the incoming arcs at each gap. Select the two numbers to add, then check your sum.</li>
+      <li>In <a class="activity-link" href="#exploration">Exploration</a>, predict which split will win. Change a cost and trace the new path.</li>
+    </ol>
+  </section>
+
+  <section class="app-wrapper viterbi" aria-labelledby="applet-title">
+    <div class="hero hero--text-only">
+      <div class="hero-text">
+        <h2 id="applet-title">Find the <span>best split</span></h2>
+        <p>Can a more expensive first word lead to a cheaper sentence?</p>
+      </div>
+    </div>
+    <noscript><p class="error-text">Enable JavaScript to trace paths and check your calculations.</p></noscript>
+    <div class="btn-row vt-modes" role="group" aria-label="Learning mode">
+      <button type="button" class="btn-uga-outline" id="tutorial" aria-pressed="true" aria-controls="workspace">Tutorial</button>
+      <button type="button" class="btn-uga-outline" id="exercise" aria-pressed="false" aria-controls="workspace">Exercise</button>
+      <button type="button" class="btn-uga-outline" id="exploration" aria-pressed="false" aria-controls="workspace">Exploration</button>
+    </div>
+    <section id="workspace" aria-labelledby="vt-title">
+      <div class="vt-head">
+        <div>
+          <p class="vt-kicker" id="vt-step"></p>
+          <h3 id="vt-title" tabindex="-1"></h3>
+        </div>
+        <label class="vt-toggle"><input type="checkbox" id="vt-hints" checked>Show linked hints</label>
+      </div>
+      <p id="vt-task"></p>
+      <div id="vt-nav" class="btn-row"></div>
+      <div class="vt-panels">
+        <section class="vt-pane" aria-labelledby="vt-graph-title">
+          <h4 id="vt-graph-title">Word paths</h4>
+          <p class="field-hint" id="vt-lexicon"></p>
+          <div id="vt-graph"></div>
+          <p class="field-hint" id="vt-key"></p>
+        </section>
+        <section class="vt-pane" aria-labelledby="vt-table-title">
+          <h4 id="vt-table-title">Bigram costs</h4>
+          <div id="vt-table"></div>
+          <p class="field-hint">A dash means the pair is unavailable here. Start has a running cost of 0. Finishing adds 0.</p>
+        </section>
+      </div>
+      <div id="vt-selected" class="vt-formula" role="status"></div>
+      <div id="vt-controls"></div>
+      <p id="vt-error" class="error-text" role="alert"></p>
+      <p id="vt-status" class="field-hint" role="status"></p>
+      <div id="vt-result"></div>
+      <div id="vt-history"></div>
+      <details class="glossary-box">
+        <summary class="summary--sentence-case">How does Viterbi decide what to keep?</summary>
+        <p>A state records a gap and the last word. Write D(j, v) for the cheapest way to reach gap j with last word v. Start with D(0, Start) = 0.</p>
+        <p><strong>D(j, v) = min<sub>(i, u)</sub> [D(i, u) + C(u, v)]</strong></p>
+        <p>Consider every reachable state (i, u) where the letters from gap i to gap j spell v. Keep a pointer to the state that gave the smallest sum. Two paths ending in the same state pay the same costs for any continuation, so the more expensive prefix can safely drop out.</p>
+        <p>If the last words differ, the costs of the next word can differ too. Keep both states until their paths meet in the same state or reach the end. Follow the saved pointers backwards to recover the words.</p>
+      </details>
+    </section>
+    <div class="btn-row"><button type="button" class="btn-reset" id="reset" aria-describedby="reset-help">Reset activity</button></div>
+    <p class="field-hint" id="reset-help">Restarts all three modes and the quick check. Your reflection notes stay here.</p>
+    <p class="field-hint" role="status" id="reset-status"></p>
+  </section>
+
+  <section class="reflection-container" aria-labelledby="reflection-title">
+    <h3 id="reflection-title" class="uga-accent mb-3">Reflection &amp; Discussion Guide</h3>
+    <h4 class="uga-accent">Check your understanding</h4>
+    <form id="quiz-1" class="check-quiz" novalidate>
+      <fieldset id="quiz-1-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-1-question" aria-describedby="quiz-1-hint quiz-1-feedback">
+        <legend id="quiz-1-question">1. When can you discard the more expensive of two prefixes in a bigram model?</legend>
+        <p id="quiz-1-hint" class="check-quiz__hint">Choose one answer before checking this question.</p>
+        <label class="check-choice" for="q1-gap"><input id="q1-gap" type="radio" name="q1" value="gap" required><span>Whenever they reach the same gap.</span></label>
+        <label class="check-choice" for="q1-both"><input id="q1-both" type="radio" name="q1" value="both" required><span>When they reach the same gap with the same last word.</span></label>
+        <label class="check-choice" for="q1-length"><input id="q1-length" type="radio" name="q1" value="length" required><span>Whenever they contain the same number of words.</span></label>
+      </fieldset>
+      <div class="btn-row">
+        <button id="quiz-1-check" class="btn-uga" type="submit">Check answer 1</button>
+        <button id="quiz-1-retry" class="btn-uga-outline" type="button" hidden>Retry question 1</button>
+      </div>
+      <p id="quiz-1-feedback" class="check-quiz__feedback" role="status" aria-live="polite"></p>
+    </form>
+    <h4 class="uga-accent">Discussion questions</h4>
+    <ol>
+      <li>Which path would you lose if you kept only the cheapest prefix at gap 2 of <strong>abc</strong>?</li>
+      <li>Keep all the original costs except C(b, c). At which value do the two paths tie? What happens just below that value?</li>
+      <li>What would change if the next word depended on the previous two words? What information would a state need to store?</li>
+    </ol>
+    <div class="reflection-notes field">
+      <label for="reflection">Write down your thoughts</label>
+      <textarea id="reflection" rows="5" maxlength="4000"></textarea>
+      <div class="btn-row"><button class="btn-uga" type="button" data-download-notes>Download my notes</button><span class="field-hint" role="status" data-download-status></span></div>
+      <p class="field-hint">Your notes stay in this browser and are not submitted to your instructor. Download them before you close this page.</p>
+    </div>
+  </section>
+</main>
+<section class="applet-feedback-card" aria-labelledby="applet-feedback-heading">
+  <div class="applet-feedback-card__content">
+    <div>
+      <h2 id="applet-feedback-heading">Help us improve this applet</h2>
+      <a class="applet-feedback-card__tutorial" href="https://kaltura.uga.edu/media/t/1_bhor4qfq" target="_blank" rel="noopener noreferrer">New to GitHub? Watch the setup video <span class="visually-hidden">(opens in a new tab)</span></a>
+    </div>
+    <a class="applet-feedback-card__button" href="https://github.com/uga-ling4570/applets-6571e/issues/new?template=applet-feedback.yml&amp;title=%5BApplet%20feedback%5D%20Module%204%3A%20Viterbi%20Tokenisation&amp;applet=Module%204%3A%20Viterbi%20Tokenisation&amp;source-url=https%3A%2F%2Fuga-ling4570.github.io%2Fapplets-6571e%2Fmodule_4%2Fviterbi_tokenisation.html" target="_blank" rel="noopener noreferrer">Report a problem or give feedback <span class="visually-hidden">(opens in a new tab)</span></a>
+  </div>
+</section>
+<script src="../reflection-notes.js" defer></script>
+<script src="viterbi/core.js" defer></script>
+<script src="viterbi/applet.js" defer></script>
+</body>
+</html>
