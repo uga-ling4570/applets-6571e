@@ -47,3 +47,14 @@ test('Only exact endpoints are labelled 0.00% and 100.00% in charts, tables and 
   assert.equal(percent(null), 'Undefined');
   assert.equal(percent(1/14), '7.14%');
 });
+
+test('At the largest classroom total every slider step still preserves fractional counts', () => {
+  const {maxContextTotal} = require('../docs/module_3/additive-smoothing/core.js');
+  assert.ok(maxContextTotal >= 20000);
+  for (let tenths = 0; tenths <= 100; tenths++) {
+    const m = model(tenths / 10, [maxContextTotal,0,0,0]);
+    const expected = k => String(maxContextTotal + Math.floor(k/10)) + '.' + (k%10) + '000';
+    assert.equal(m.rows[0].pseudoCount.toFixed(4), expected(tenths));
+    assert.equal(m.denominator.toFixed(4), expected(4*tenths));
+  }
+});

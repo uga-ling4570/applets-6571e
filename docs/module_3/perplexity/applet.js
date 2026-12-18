@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const {fromLogs} = window.TestScore;
-  const {test: words, evaluate, samples, sizes, fmt, practice} = window.WordLab;
+  const {test: words, comparison, samples, fmt, practice} = window.WordLab;
   const modes = document.querySelectorAll('.pp [aria-controls]');
   function element(tag, text, cls) {
     const el = document.createElement(tag);
@@ -10,18 +10,24 @@
     if (cls) el.className = cls;
     return el;
   }
-  function showMode(id, focus = false) {
+  function showMode(id, focus = false, updateLink = true) {
     for (const b of modes) {
       const key = b.getAttribute('aria-controls');
       b.setAttribute('aria-pressed', String(key === id));
       $(key).hidden = key !== id;
+    }
+    if (updateLink && location.hash && location.hash !== '#' + id) {
+      history.replaceState(history.state, '', '#' + id);
     }
     if (focus) $(id).querySelector('h3').focus();
   }
   for (const b of modes) {
     const id = b.getAttribute('aria-controls');
     b.onclick = () => showMode(id);
-    document.querySelector(`.lesson-container a[href="#${id}"]`).onclick = () => showMode(id, true);
+    document.querySelector(`.lesson-container a[href="#${id}"]`).onclick = event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      showMode(id, true, false);
+    };
   }
   const logs = [-1.2, -.8, -2, -1];
   const worked = fromLogs(logs);
@@ -120,10 +126,11 @@
     }
   };
 
-  let inspected = 1;
   function inspect(rows,idx) {
-    inspected = idx;
     const model = rows[idx];
+    // The hidden selector holds the selected row when that axis is varied.
+    $('order').value = String(model.n);
+    $('size').value = String(model.size);
     Array.from($('comparison').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)));
     $('result').textContent = model.missing.length ? 'No training observations define a required distribution. Try smoothing.' :
       model.zeros.length ? `Zero probability for ${model.zeros.map(i=>words[i]).join(' and ')} makes LL = −∞ and PP = ∞. Try more data or smoothing.` :
@@ -141,8 +148,7 @@
     const byOrder = $('vary').value === 'order';
     $('fixed-order').hidden = byOrder;
     $('fixed-size').hidden = !byOrder;
-    const rows = (byOrder ? [1,2,3] : sizes).map(x=>evaluate(
-      byOrder ? x : +$('order').value, byOrder ? +$('size').value : x, +$('alpha').value));
+    const {rows, index} = comparison($('vary').value, +$('order').value, +$('size').value, +$('alpha').value);
     const max = Math.max(1,...rows.map(m=>Number.isFinite(m.pp)?m.pp:0));
     $('comparison').replaceChildren(...rows.map((m,i)=>{
       const b = element('button');
@@ -153,11 +159,9 @@
       b.onclick=()=>inspect(rows,i);
       return b;
     }));
-    inspect(rows,inspected);
+    inspect(rows,index);
   }
   for (const s of document.querySelectorAll('.pp select')) s.onchange=compare;
-  // The row index denotes a different quantity when switching comparison axes.
-  $('vary').onchange = () => { inspected = 1; compare(); };
   $('training').replaceChildren(...samples.map(s=>element('li',s)));
 
   const quick = $('quick');
@@ -198,13 +202,15 @@
     for (const s of document.querySelectorAll('.pp select'))
       s.value = [...s.options].find(o=>o.defaultSelected)?.value ?? s.options[0].value;
     $('corpus').open = false;
-    inspected = 1;
     compare();
     resetCheck();
-    showMode('tutorial',focus);
+    showMode('tutorial', focus, focus);
     if (focus) $('reset-message').textContent = 'Activity reset. Your reflection notes are unchanged.';
   }
   $('reset').onclick=()=>reset(true);
+  document.querySelector('main').addEventListener('click', () => {
+    $('reset-message').textContent = '';
+  }, true);
   reset(false);
   function followHash() {
     const id = location.hash.slice(1);

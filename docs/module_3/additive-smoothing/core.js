@@ -7,6 +7,9 @@
   'use strict';
 
   const vocabulary = Object.freeze(['language', 'speech', 'syntax', 'meaning']);
+  // The lab displays four decimal places. Reserve room for αV at the
+  // maximum slider setting so a small pseudo-count cannot round away.
+  const maxContextTotal = Math.floor(Number.MAX_SAFE_INTEGER / 10000) - 10 * vocabulary.length;
   const defaultContext = 'study';
   const presets = Object.freeze([
     Object.freeze({
@@ -104,5 +107,5 @@
     return {rows, total, vocabularySize, alpha, denominator, mleDefined};
   }
 
-  return {vocabulary, defaultContext, presets, distribution, readSetting};
+  return {vocabulary, defaultContext, presets, distribution, readSetting, maxContextTotal};
 });

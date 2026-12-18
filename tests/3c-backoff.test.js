@@ -170,3 +170,20 @@ test('Grading uses exact zero and switches to six decimal places at 0.00001', ()
     }
   }
 });
+
+test('Discrete exercise answers must be whole even within the probability rounding tolerance', () => {
+  const m = model('chocolate'), row = find(m, 'bitter');
+  for (const [key, index] of [['score',0],['kn',1],['katz',1],['mix',1]]) {
+    const step = L.lesson(m, row, key).steps[index];
+    assert.equal(step.whole, true);
+    const accept = input => C.matchesAnswer(C.answer(input), step.answer, step.whole);
+    assert.ok(accept(String(step.answer)));
+    assert.ok(accept(`${2 * step.answer}/2`));
+    assert.equal(accept(String(step.answer + 0.0000004)), false);
+  }
+  assert.ok(C.matchesAnswer(C.answer('0.3/0.1'), 3, true));
+  assert.ok(C.matchesAnswer(C.answer('0.333333'),1 / 3));
+  const config = C.defaults(C.examples.boy);
+  for (const copies of ['1.0000','2','20']) assert.ok(!C.validate({...config,copies}).errors.copies);
+  for (const copies of ['1.01','2.00000000000000001']) assert.ok(C.validate({...config,copies}).errors.copies);
+});

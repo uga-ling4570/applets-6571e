@@ -51,5 +51,14 @@
     });
     return {n, size, alpha, rows, tokens: training.length, ...score.fromProbabilities(rows.map(row => row.p))};
   }
-  return {evaluate, test, samples, sizes, vocabulary, fmt, practice};
+  // Switching the axis must keep the chosen model on both sides of the comparison.
+  function comparison(axis, n, size, alpha) {
+    const byOrder = axis === 'order';
+    const values = byOrder ? [1, 2, 3] : sizes;
+    const index = values.indexOf(byOrder ? n : size);
+    if (index < 0 || (!byOrder && axis !== 'size')) throw new RangeError('Unknown comparison setting.');
+    const rows = values.map(value => evaluate(byOrder ? value : n, byOrder ? size : value, alpha));
+    return {rows, index};
+  }
+  return {evaluate, comparison, test, samples, sizes, vocabulary, fmt, practice};
 });

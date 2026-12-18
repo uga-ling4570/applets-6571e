@@ -3,6 +3,18 @@ const assert = require('node:assert/strict');
 const {fromLogs, fromProbabilities} = require('../docs/module_3/perplexity/score.js');
 const {evaluate, samples, sizes, vocabulary, test: words} = require('../docs/module_3/perplexity/models.js');
 const close = (a,b) => assert.ok(Math.abs(a-b) < 1e-10, `${a} != ${b}`);
+test('Switching axes compares the same model while changing only the requested factor', () => {
+  const {comparison} = require('../docs/module_3/perplexity/models.js');
+  for (const size of sizes) for (const n of [1,2,3]) for (const alpha of [0,0.5,1]) {
+    const byOrder = comparison('order',n,size,alpha);
+    const bySize = comparison('size',n,size,alpha);
+    assert.ok(byOrder.rows.every(r => r.size === size && r.alpha === alpha));
+    assert.ok(bySize.rows.every(r => r.n === n && r.alpha === alpha));
+    assert.deepEqual(byOrder.rows[byOrder.index], evaluate(n,size,alpha));
+    assert.deepEqual(byOrder.rows[byOrder.index], bySize.rows[bySize.index]);
+  }
+  assert.throws(() => comparison('unknown',2,4,0), RangeError);
+});
 test('Module 3.3 uses natural logs and four predictions; length changes LL but not mean loss', () => {
   const x = [-1.2,-0.8,-2,-1];
   assert.equal(fromLogs(x).ll,-5);

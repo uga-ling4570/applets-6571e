@@ -104,3 +104,11 @@ test('reject ambiguous, negative or malformed local costs', () => {
   assert.throws(() => solve({text:'a', pairs: [[START,'a',1], [START,'a',2]]}));
   assert.throws(() => solve({text:'a', pairs: [[START,'',1]]}));
 });
+
+test('Cost editor accepts tenths only, even if native step validation rounds away a small offset', () => {
+  const {validEdit} = require('../docs/module_4/viterbi/core.js');
+  for (let i = 0; i <= 990; i++) assert.ok(validEdit(i / 10));
+  for (const v of [NaN, null, Infinity, -0.1, 1e-11, 1.000000001, 0.25, 99.1]) {
+    assert.equal(validEdit(v), false);
+  }
+});

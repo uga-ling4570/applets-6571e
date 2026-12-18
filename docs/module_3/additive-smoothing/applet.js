@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const {vocabulary, presets, distribution, readSetting} = window.SmoothingCore;
+  const {vocabulary, presets, distribution, readSetting, maxContextTotal} = window.SmoothingCore;
   const views = window.SmoothingViews;
   const countInputs = vocabulary.map(word => $('count-' + word));
   const modeButtons = Array.from(document.querySelectorAll('.mode-switch [data-mode]'));
@@ -20,6 +20,8 @@
       button.setAttribute('aria-pressed', String(selected));
       $(button.getAttribute('aria-controls')).hidden = !selected;
     }
+    const hash = '#' + mode + '-title';
+    if (location.hash && location.hash !== hash) history.replaceState(history.state, '', hash);
     if (focus) $(mode + '-title').focus();
   }
   views.openMode = openMode;
@@ -33,8 +35,12 @@
       openMode(link.dataset.openMode, true);
     });
   }
-  const linkedMode = modeButtons.find(button => location.hash === '#' + button.dataset.mode + '-title');
-  if (linkedMode) openMode(linkedMode.dataset.mode, true);
+  function followHash() {
+    const linkedMode = modeButtons.find(button => location.hash === '#' + button.dataset.mode + '-title');
+    if (linkedMode) openMode(linkedMode.dataset.mode, true);
+  }
+  followHash();
+  window.addEventListener('hashchange', followHash);
 
   function traceWord() {
     const row = current.rows.find(candidate => candidate.word === $('word-selection').value);
@@ -114,8 +120,11 @@
     });
     const errors = [];
     if (!validAlpha) errors.push('Enter an α from 0 to 10 in steps of 0.1.');
-    if (invalidWords.length) errors.push(`Enter a whole number of zero or more for ${invalidWords.join(', ')}.`);
-    else if (!Number.isSafeInteger(counts.reduce((sum, count) => sum + count, 0))) errors.push('The total is too large to represent exactly. Try smaller counts.');
+    if (invalidWords.length) errors.push(`Under “Change the observed counts”, enter a nonnegative whole number for ${invalidWords.join(', ')}.`);
+    else if (counts.reduce((sum, count) => sum + count, 0) > maxContextTotal) {
+      errors.push(`The total is too large to show fractional counts reliably. Under “Change the observed counts”, reduce the total to ${maxContextTotal.toLocaleString('en-US')} or less.`);
+      for (const input of countInputs) if (Number(input.value) > 0) input.setAttribute('aria-invalid', 'true');
+    }
     if (validAlpha) $('alpha-slider').value = alpha;
     for (const button of presetButtons) button.setAttribute('aria-pressed', String(validAlpha && Number(button.dataset.alpha) === alpha));
     const message = errors.join(' ');
@@ -195,6 +204,7 @@
     $(`quiz-${id}-retry`).addEventListener('click', () => resetQuestion(id, true));
   }
 
+  $('main').addEventListener('click', () => { $('reset-status').textContent = ''; }, true);
   $('reset').addEventListener('click', () => {
     countInputs.forEach((input, i) => { input.value = presets[0].counts[i]; });
     $('word-selection').selectedIndex = 0;
