@@ -580,14 +580,18 @@
         input.value = '';
         renderTemplateChat(tplChat.length - 1);
         if (!document.getElementById('tplAutoReply').checked) return;
-        tplChat.push({ role: 'ai', thinking: true });
+        const pending = { role: 'ai', thinking: true };
+        tplChat.push(pending);
         renderTemplateChat();
         const status = document.getElementById('tplChatStatus');
         status.textContent = 'Waiting for a reply…';
         setTimeout(() => {
-            tplChat[tplChat.length - 1] = { role: 'ai', text: '(Demo reply) You said: ' + text };
-            renderTemplateChat(tplChat.length - 1);
-            status.textContent = 'Reply received.';
+            const index = tplChat.indexOf(pending);
+            if (index === -1) return; // Reset removed this pending turn.
+            tplChat[index] = { role: 'ai', text: '(Demo reply) You said: ' + text };
+            renderTemplateChat(index);
+            status.textContent = tplChat.some(turn => turn.thinking)
+                ? 'Reply received. Waiting for another reply…' : 'Reply received.';
         }, 900);
     }
 

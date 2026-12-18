@@ -419,7 +419,7 @@ tr.matched td:first-child { color: var(--olympic); font-weight: 600; }
               <tbody></tbody>
             </table>
           </div>
-          <div id="rm-log" class="log-box">Reward Models initialized. Ready for training...</div>
+          <div id="rm-log" class="log-box" role="region" aria-label="Reward model training log" tabindex="0">Reward Models initialized. Ready for training...</div>
 
           <div class="discussion-box">
             <h4>💬 Discussion Question (Group Activity)</h4>
@@ -467,7 +467,7 @@ tr.matched td:first-child { color: var(--olympic); font-weight: 600; }
             <button class="btn-reset" onclick="resetLLM()">Reset Step 4</button>
           </div>
 
-          <div id="step5-active-view" class="log-box" style="margin-top: 15px; font-size: 14px; line-height: 1.6;">
+          <div id="step5-active-view" class="log-box" role="region" aria-label="Current prompt evaluation" tabindex="0" style="margin-top: 15px; font-size: 14px; line-height: 1.6;">
             <em>Click "Evaluate Next Prompts" to begin the RLHF steering loop...</em>
           </div>
 
@@ -998,9 +998,12 @@ tr.matched td:first-child { color: var(--olympic); font-weight: 600; }
 
         document.getElementById("btn-next-llm").disabled = false;
         document.getElementById("step5-next-bar").style.display = "none";
-        document.getElementById("stage-3").classList.remove("done");
+        const steering = document.getElementById("stage-3");
+        steering.classList.remove("done");
+        steering.classList.add("active");
+        updateProgress(4, stepLabels[3]);
 
-        // Re-lock step 6 on reset
+        // Re-lock the final review on reset.
         const sec4 = document.getElementById("section-4");
         sec4.classList.add("card-locked");
         sec4.querySelector(".locked-banner").style.display = "flex";
@@ -1030,7 +1033,8 @@ tr.matched td:first-child { color: var(--olympic); font-weight: 600; }
         }).join('');
     }
 
-    window.onload = initUI;
+    // All controls are parsed. Seed the models before students can start training.
+    initUI();
 </script>
 
 </body>

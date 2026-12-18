@@ -84,7 +84,7 @@
         <div class="col-md-12">
             <h4 class="uga-accent">Background</h4>
             <p>
-            This activity shows you how modern LLMs represent language. Texts are divided into units called tokens, which cannot be furthe
+            This activity shows you how modern LLMs represent language. Texts are divided into units called tokens, which cannot be further
             broken down. These tokens are then represented by numbers starting from 0.
 
             These numbers are the objects that are input into language models and output from language models.
@@ -94,9 +94,9 @@
             <h4 class="uga-accent">Instructions</h4>
           
             <ol>
-                <li>Wait for the LLM to finish loading. It will take a while!</li>
-                <li>Type a message in the textbox under 'Student View', then hit 'Add'. Your message should appear on the screen.</li>
-                <li>Wait for the LLM to respond. Do this a few times as you wish.</li>
+                <li>You can type a message in Student View while the model loads.</li>
+                <li>When the model is ready, choose Add or press Enter. The panels show the message and its token IDs.</li>
+                <li>Wait for the reply before sending another message. If you turn off automatic replies, choose Generate Response when you want a reply.</li>
                 <li>Look at 'Under the Hood', and think about how that differs from how humans think about language.</li>
             </ol>
         </div>
@@ -119,14 +119,15 @@
             <div class="chat-compose field">
                 <label for="user-input" class="visually-hidden">Your message</label>
                 <div class="chat-compose__row">
-                    <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off">
-                    <button id="add-btn" type="button" class="btn-uga-dark">Add</button>
+                    <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off" aria-describedby="message-status">
+                    <button id="add-btn" type="button" class="btn-uga-dark" disabled>Add</button>
                 </div>
                 <div class="chat-compose__extras">
                     <label><input type="checkbox" id="auto-gen-toggle" checked> Auto-generate response after adding a message</label>
                 </div>
             </div>
-            <button id="gen-btn" type="button" class="btn-uga w-100 mt-2" disabled>LOAD MODEL</button>
+            <p id="message-status" class="field-hint" role="status">You can draft a message while the model loads.</p>
+            <button id="gen-btn" type="button" class="btn-uga w-100 mt-2" disabled>LOADING MODEL...</button>
         </div>
         <div class="col-md-7">
             <h3 class="fw-bold" style="font-size:medium">"Under the Hood"</h3>
@@ -205,6 +206,27 @@
     let messages = [];
     let activeDevice = '';
     let activeDtype = '';
+    const addBtn = document.getElementById('add-btn');
+    const genBtn = document.getElementById('gen-btn');
+    const input = document.getElementById('user-input');
+    const hint = document.getElementById('message-status');
+
+    function readyStatus() {
+        document.getElementById('status').innerText = `ONNX ENGINE READY (${activeDevice.toUpperCase()}/${activeDtype.toUpperCase()})`;
+    }
+
+    function enableActions() {
+        addBtn.disabled = false;
+        genBtn.disabled = !messages.length;
+        genBtn.innerText = 'GENERATE RESPONSE';
+        hint.textContent = 'Ready. Choose Add or press Enter to send a message.';
+    }
+
+    function loadFailed(err) {
+        document.getElementById('status').innerText = `INIT ERROR: ${describeError(err)}`;
+        genBtn.innerText = 'MODEL UNAVAILABLE';
+        hint.textContent = 'The model could not load. Copy your draft before reloading the page to try again.';
+    }
 
     function makeProgressCallback(device, dtype) {
         // Tracks per-file progress so we can tell when every shard has
@@ -213,9 +235,8 @@
         const label = `${device.toUpperCase()}/${dtype.toUpperCase()}`;
         return (p) => {
             if (p.status === 'ready') {
-                document.getElementById('status').innerText = `ONNX ENGINE READY (${label})`;
-                document.getElementById('gen-btn').disabled = false;
-                document.getElementById('gen-btn').innerText = 'GENERATE RESPONSE';
+                // The separate tokenizer for the student panels is not ready yet.
+                document.getElementById('status').innerText = `PREPARING TOKENIZER (${label})...`;
             } else if (p.status === 'progress' || p.status === 'initiate' || p.status === 'done') {
                 const fileLabel = p.file ? p.file.split('/').pop() : 'shard';
                 const pct = p.status === 'done' ? 100 : Math.round(p.progress ?? 0);
@@ -326,14 +347,15 @@
         }
 
         if (lastErr) {
-            const detail = describeError(lastErr);
-            document.getElementById('status').innerText = `INIT ERROR: ${detail}`;
+            loadFailed(lastErr);
             console.error('All device/dtype attempts failed:', lastErr);
             return;
         }
 
         try {
             tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID);
+            readyStatus();
+            enableActions();
 
             // Surface the environment constraints that most affect speed --
             // these don't throw errors, they just silently make inference
@@ -353,7 +375,7 @@
                     (isolated ? '' : ' (not cross-origin isolated -- threads capped at 1)');
             }
         } catch (err) {
-            document.getElementById('status').innerText = `INIT ERROR: ${describeError(err)}`;
+            loadFailed(err);
             console.error(err);
         }
     }
@@ -432,38 +454,41 @@
         }
     }
 
-    async function addMessage() {
-        const input = document.getElementById('user-input');
+    // Reserve the turn before tokenizing. Keep the input editable so a new draft survives.
+    async function submitTurn(addMessage) {
+        if ((addMessage ? addBtn : genBtn).disabled) return;
         const val = input.value.trim();
-        if (val) {
-            messages.push({ role: 'user', content: val });
-            input.value = '';
-            await refreshUI();
-
-            const autoGenOn = document.getElementById('auto-gen-toggle').checked;
-            const btn = document.getElementById('gen-btn');
-            if (autoGenOn && !btn.disabled) {
-                await generateResponse();
+        if (addMessage && !val) return;
+        const reply = !addMessage || document.getElementById('auto-gen-toggle').checked;
+        addBtn.disabled = genBtn.disabled = true;
+        hint.textContent = 'Please wait. You can draft your next message now.';
+        try {
+            if (addMessage) {
+                messages.push({ role: 'user', content: val });
+                input.value = '';
+                await refreshUI();
             }
+            if (reply) await generateResponse();
+        } catch (err) {
+            document.getElementById('status').innerText = `MESSAGE ERROR: ${describeError(err)}`;
+        } finally {
+            enableActions();
         }
     }
 
-    document.getElementById('add-btn').onclick = addMessage;
+    addBtn.onclick = () => submitTurn(true);
 
     // Let students hit Enter in the message box instead of having to
     // reach for the "Add" button every time.
-    document.getElementById('user-input').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing) {
             e.preventDefault();
-            addMessage();
+            if (!e.repeat) submitTurn(true);
         }
     });
 
     async function generateResponse() {
-        const btn = document.getElementById('gen-btn');
-        if (btn.disabled) return; // model not ready yet, or a generation is already in flight
-        btn.disabled = true;
-        btn.innerText = "RUNNING INFERENCE...";
+        genBtn.innerText = "RUNNING INFERENCE...";
 
         // Stream tokens into an empty bubble as they're generated instead
         // of waiting silently for the whole reply -- same total time on
@@ -511,10 +536,10 @@
                     firstTokenReceived = true;
                     clearInterval(stillWorkingTimer);
                     console.timeEnd('[gen] time-to-first-token');
-                    document.getElementById('status').innerText = `ONNX ENGINE READY (${activeDevice.toUpperCase()}/${activeDtype.toUpperCase()})`;
+                    document.getElementById('status').innerText = 'STREAMING RESPONSE...';
                     turn.classList.remove('thinking');
                     bubble.innerHTML = '';
-                    btn.innerText = "STREAMING RESPONSE...";
+                    genBtn.innerText = "STREAMING RESPONSE...";
                 }
                 streamedText += chunk;
                 bubble.innerText = streamedText;
@@ -534,6 +559,7 @@
             messages.push({ role: 'assistant', content: reply });
 
             await refreshUI(); // rebuilds chat-box (replacing the temp bubble) + tokenized view
+            readyStatus();
         } catch (err) {
             // Without this, a crash mid-generation (e.g. an internal
             // library error) leaves the elapsed-time counter ticking
@@ -545,12 +571,10 @@
             document.getElementById('status').innerText = `GENERATION ERROR: ${describeError(err)}`;
         } finally {
             clearInterval(stillWorkingTimer);
-            btn.disabled = false;
-            btn.innerText = "GENERATE RESPONSE";
         }
     }
 
-    document.getElementById('gen-btn').onclick = generateResponse;
+    genBtn.onclick = () => submitTurn(false);
 
     init();
 </script>

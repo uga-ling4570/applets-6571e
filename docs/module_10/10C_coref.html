@@ -314,6 +314,7 @@ let conversation = [];      // {speaker, text}
 let entityCache = {};       // term -> {id, label, description, semantic:{type,pronoun}}
 let latestTurnIndex = -1;
 let busy = false;
+let pipeline = new AbortController();
 
 function nextSpeaker(){
   return conversation.length % 2 === 0 ? "Human" : "AI";
@@ -368,24 +369,24 @@ function extractEntitiesOrdered(){
 }
 
 // --- Stage 5: Wikidata search, purely for canonical linking + gender fallback ---
-async function fetchWikidataSearch(term){
+async function fetchWikidataSearch(term, signal){
   try{
     const url = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(term)}&language=en&format=json&origin=*&limit=1`;
-    const res = await fetch(url);
+    const res = await fetch(url, {signal});
     const data = await res.json();
     if(data.search && data.search.length > 0){
       return { id:data.search[0].id, label:data.search[0].label, description:data.search[0].description || 'No description found.' };
     }
-  }catch(err){ console.error("Wikidata error:", err); }
+  }catch(err){ if(!signal.aborted) console.error("Wikidata error:", err); }
   return { id:"Q-N/A", label:term, description:"External gazetteer lookup unavailable." };
 }
 
 // Prefer the real P21 "sex or gender" claim over guessing from free-text description.
-async function resolveSemanticType(id){
+async function resolveSemanticType(id, signal){
   if(id === "Q-N/A") return { type:"NON_LIVING", pronoun:"it" };
   try{
     const genderUrl = `https://www.wikidata.org/w/api.php?action=wbgetclaims&entity=${id}&property=P21&format=json&origin=*`;
-    const gres = await fetch(genderUrl);
+    const gres = await fetch(genderUrl, {signal});
     const gdata = await gres.json();
     const genderClaims = gdata.claims && gdata.claims.P21;
     if(genderClaims && genderClaims.length > 0){
@@ -398,7 +399,7 @@ async function resolveSemanticType(id){
     // (Wikidata's top search hit for a common first name is often the *name* entity itself,
     // e.g. "Mary" -> instance of "female given name", which has no P21 of its own)
     const instUrl = `https://www.wikidata.org/w/api.php?action=wbgetclaims&entity=${id}&property=P31&format=json&origin=*`;
-    const ires = await fetch(instUrl);
+    const ires = await fetch(instUrl, {signal});
     const idata = await ires.json();
     const instClaims = idata.claims && idata.claims.P31;
     const instIds = instClaims ? instClaims.map(c => c?.mainsnak?.datavalue?.value?.id) : [];
@@ -408,7 +409,7 @@ async function resolveSemanticType(id){
     if(instIds.includes('Q5')) return { type:"PERSON", pronoun:"he/she" };               // instance of: human, gender unspecified
     return { type:"NON_LIVING", pronoun:"it" };
   }catch(err){
-    console.error("Semantic type lookup error:", err);
+    if(!signal.aborted) console.error("Semantic type lookup error:", err);
     return { type:"NON_LIVING", pronoun:"it" };
   }
 }
@@ -500,7 +501,9 @@ function renderTurns(){
 }
 
 async function runPipeline(){
+  const {signal} = pipeline;
   if(conversation.length === 0){
+    document.getElementById('filter-note').textContent = '';
     document.getElementById('ner-results').innerHTML = `<li class="placeholder list-group-item">No lines yet.</li>`;
     document.getElementById('temporal-results').innerHTML = `<tr><td colspan="5" class="p-3 text-center placeholder">No temporal expressions yet.</td></tr>`;
     document.getElementById('linking-results').innerHTML = `<tr><td colspan="4" class="p-3 text-center placeholder">No linked entities yet.</td></tr>`;
@@ -521,7 +524,8 @@ async function runPipeline(){
   const toFetch = entityOrderList.filter(term => !entityCache[term]);
   await Promise.all(toFetch.map(async term => {
     const meta = entities.get(term);
-    const info = await fetchWikidataSearch(term);
+    const info = await fetchWikidataSearch(term, signal);
+    if(signal.aborted) return;
     let semantic;
     if(meta.category === 'PERSON' && meta.gender){
       // compromise's own name lexicon already knows the gender — no need to ask Wikidata
@@ -532,16 +536,18 @@ async function runPipeline(){
       semantic = { type:"ORG", pronoun:"it" };
     } else {
       // PERSON with unrecognized gender, or an uncategorized proper noun — ask Wikidata
-      const wikiSemantic = await resolveSemanticType(info.id);
+      const wikiSemantic = await resolveSemanticType(info.id, signal);
       if(meta.category === 'PERSON'){
         semantic = (wikiSemantic.type === "HUMAN_MALE" || wikiSemantic.type === "HUMAN_FEMALE") ? wikiSemantic : { type:"PERSON", pronoun:"he/she" };
       } else {
         semantic = wikiSemantic;
       }
     }
+    if(signal.aborted) return;
     entityCache[term] = { id: info.id, label: info.label, description: info.description, semantic, category: meta.category };
   }));
 
+  if(signal.aborted) return;
   const nerHtml = entityOrderList.map(term => {
     const c = entityCache[term];
     const isNew = entities.get(term).firstSeenTurnIndex === latestTurnIndex;
@@ -659,46 +665,60 @@ document.addEventListener('mouseout', (e) => {
 });
 
 
+function setBusy(active, demo = false){
+  busy = active;
+  document.getElementById('addBtn').disabled = active;
+  document.getElementById('demoBtn').disabled = active;
+  document.getElementById('turnInput').disabled = demo;
+  document.getElementById('speakerSelect').disabled = demo;
+}
+
+function appendTurn(line){
+  conversation.push(line);
+  latestTurnIndex = conversation.length - 1;
+  document.getElementById('speakerSelect').value = nextSpeaker();
+  renderTurns();
+  return runPipeline();
+}
+
 async function addTurn(){
   if(busy) return;
   const input = document.getElementById('turnInput');
   const text = input.value.trim();
   if(!text) { input.focus(); return; }
   const speaker = document.getElementById('speakerSelect').value;
-
-  busy = true;
-  document.getElementById('addBtn').disabled = true;
-  document.getElementById('demoBtn').disabled = true;
-
-  conversation.push({ speaker, text });
-  latestTurnIndex = conversation.length - 1;
+  const {signal} = pipeline;
+  setBusy(true);
   input.value = '';
-  document.getElementById('speakerSelect').value = nextSpeaker();
-
-  renderTurns();
-  await runPipeline();
-
-  busy = false;
-  document.getElementById('addBtn').disabled = false;
-  document.getElementById('demoBtn').disabled = false;
+  try {
+    await appendTurn({ speaker, text });
+  } finally {
+    if(!signal.aborted) setBusy(false);
+  }
 }
 
 async function playDemo(){
   if(busy) return;
   resetAll();
-  document.getElementById('demoBtn').disabled = true;
-  document.getElementById('addBtn').disabled = true;
-  for(const line of EXAMPLE_LINES){
-    document.getElementById('speakerSelect').value = line.speaker;
-    document.getElementById('turnInput').value = line.text;
-    await addTurn();
-    await new Promise(r => setTimeout(r, 900));
+  const {signal} = pipeline;
+  setBusy(true, true);
+  try {
+    for(const line of EXAMPLE_LINES){
+      if(signal.aborted) return;
+      await appendTurn(line);
+      if(signal.aborted) return;
+      if(line !== EXAMPLE_LINES.at(-1)) await new Promise(r => setTimeout(r, 900));
+    }
+  } finally {
+    if(!signal.aborted) setBusy(false);
   }
-  document.getElementById('demoBtn').disabled = false;
-  document.getElementById('addBtn').disabled = false;
 }
 
 function resetAll(){
+  // A previous lookup or delayed demo must not write into the new notebook.
+  pipeline.abort();
+  pipeline = new AbortController();
+  setBusy(false);
   conversation = [];
   entityCache = {};
   latestTurnIndex = -1;

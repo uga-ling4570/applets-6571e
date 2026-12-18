@@ -42,13 +42,14 @@
                     means "I want a status update for my item."
                 </p>
                 <hr>
-                <p class="small mt-2">In this demonstration, you can only type in one turn at a time (i.e. previous context is not available), and receive an intent classification for that turn. You can only choose one of three simulation contexts. Your job is to understand how the system works by experimenting with it, and trying to break it.</p>
+                <p class="small mt-2">The classifier analyzes one customer message at a time. Try expressing the same request in different words and compare the confidence scores.</p>
                 <p class="small mt-2">The system is currently set up to handle the following intents:<br>
                 <span class="badge bg-secondary">Track Order</span> 
                 <span class="badge bg-secondary">Cancel Order</span> 
                 <span class="badge bg-secondary">Refund</span>
                 <span class="badge bg-secondary">Update Address</span> 
-                <span class="badge bg-secondary">Missing Item</span></p>
+                <span class="badge bg-secondary">Missing Item</span>
+                <span class="badge bg-secondary">Human Agent</span></p>
         </div>
     
         <div class="col-md-12">
@@ -78,17 +79,19 @@
     </div>
 
     <div class="mb-3">
-        <label class="form-label fw-bold" for="context">Simulation Context</label>
-        <select id="context" class="form-select">
-            <option value="Post-Purchase">Customer has already received an order number</option>
-            <option value="Pre-Purchase">Customer is browsing the catalog</option>
-            <option value="Dispute">Customer is frustrated with a previous interaction</option>
+        <label class="form-label fw-bold" for="context">Writing prompt</label>
+        <select id="context" class="form-select" aria-describedby="prompt-help">
+            <option value="Post-Purchase">You have an order number</option>
+            <option value="Pre-Purchase">You are browsing the catalog</option>
+            <option value="Dispute">You are frustrated with a previous reply</option>
         </select>
+        <p id="prompt-help" class="field-hint">The prompt helps you write. Only the message you type affects the prediction.</p>
+        <p id="writing-tip" role="status">Ask when your order will arrive without using the word “track.”</p>
     </div>
 
     <div class="mb-3">
         <label class="form-label fw-bold" for="utterance">Customer Message</label>
-        <input type="text" id="utterance" class="form-control form-control-lg" placeholder="e.g., My package never arrived!">
+        <input type="text" id="utterance" class="form-control form-control-lg" aria-describedby="writing-tip" placeholder="e.g., My package never arrived!">
     </div>
 
     <button id="generate-btn" class="btn btn-uga w-100" disabled>LOADING AI ENGINE...</button>
@@ -97,6 +100,20 @@
         <span class="text-muted">Analysis of intent and confidence will appear here.</span>
     </div>
 </section>
+
+<script>
+    const promptMenu = document.getElementById('context');
+    const writingTips = {
+        'Post-Purchase': 'Ask when your order will arrive without using the word “track.”',
+        'Pre-Purchase': 'Ask whether you could get your money back if an item did not fit.',
+        'Dispute': 'Ask to speak to a person after an automated reply failed to help.'
+    };
+    function showWritingTip() {
+        document.getElementById('writing-tip').textContent = writingTips[promptMenu.value];
+    }
+    promptMenu.addEventListener('change', showWritingTip);
+    showWritingTip();
+</script>
 
 <script type="module">
     import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
