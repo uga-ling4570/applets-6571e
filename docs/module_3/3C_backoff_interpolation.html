@@ -105,7 +105,7 @@
     <form id="quiz-1" class="check-quiz" novalidate>
       <fieldset id="quiz-1-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-1-question" aria-describedby="quiz-1-hint quiz-1-feedback">
         <legend id="quiz-1-question">1. The trigram is observed. Which method still uses lower orders with positive weights?</legend>
-        <p id="quiz-1-hint" class="check-quiz__hint">Choose one answer before checking this question.</p>
+        <p id="quiz-1-hint" class="check-quiz__hint">Select one option.</p>
         <label class="check-choice" for="orders-total"><input id="orders-total" type="radio" name="orders" value="stupid" required><span>Stupid Backoff</span></label>
         <label class="check-choice" for="orders-correct"><input id="orders-correct" type="radio" name="orders" value="correct" required><span>Linear interpolation</span></label>
         <label class="check-choice" for="orders-vocab"><input id="orders-vocab" type="radio" name="orders" value="katz" required><span>Katz backoff</span></label>
@@ -116,7 +116,7 @@
     <form id="quiz-2" class="check-quiz" novalidate>
       <fieldset id="quiz-2-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-2-question" aria-describedby="quiz-2-hint quiz-2-feedback">
         <legend id="quiz-2-question">2. A word occurs ten times, always after the same word. What is its continuation weight before normalization?</legend>
-        <p id="quiz-2-hint" class="check-quiz__hint">Choose one answer before checking this question.</p>
+        <p id="quiz-2-hint" class="check-quiz__hint">Select one option.</p>
         <label class="check-choice" for="continuation-zero"><input id="continuation-zero" type="radio" name="continuation" value="zero" required><span>0</span></label>
         <label class="check-choice" for="continuation-correct"><input id="continuation-correct" type="radio" name="continuation" value="correct" required><span>1</span></label>
         <label class="check-choice" for="continuation-winner"><input id="continuation-winner" type="radio" name="continuation" value="winner" required><span>10</span></label>
@@ -134,16 +134,16 @@
     <div class="reflection-notes field">
       <label for="reflection">Write down your thoughts</label>
       <textarea id="reflection" rows="5" maxlength="4000"></textarea>
-      <div class="btn-row">
-        <button class="btn-uga-outline bo-download" type="button" data-download-notes>
+      <div class="btn-row justify-content-between">
+        <span class="field-hint" id="note-help">Notes stay in this browser. Save a copy before closing the page.</span>
+        <button class="btn-uga-outline bo-download" aria-describedby="note-help" type="button" data-download-notes>
           <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
             <path d="M10 2v11m-5-5 5 5 5-5M2 13v5h16v-5"/>
           </svg>
           Download my notes
         </button>
-        <span class="field-hint" role="status" data-download-status></span>
       </div>
-      <p class="field-hint">Your notes stay in this browser and are not submitted to your instructor. Download them before you close this page.</p>
+      <span class="field-hint" role="status" data-download-status></span>
     </div>
   </section>
 </main>
