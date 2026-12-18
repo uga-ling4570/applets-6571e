@@ -6,10 +6,10 @@
   const el = id => document.getElementById(id);
   const modes = ['tutorial', 'exercise', 'exploration'];
   const steps = [
-    ['Take the first step', 'The numbered circles are gaps. Start at gap 0 with cost 0. Cross a to reach gap 1. Find row Start and column a. Add that cell to the total so far.'],
-    ['Keep two histories', 'At gap 2 you can arrive with ab or with b. The second path costs less so far, but the cost of the next word depends on the last word. Save both totals.'],
-    ['Compare like with like', 'Both paths now end at gap 3 with c. Compare the two sums below. Whichever path wins, any continuation after c would cost the same for both.'],
-    ['Follow the pointers back', 'Read the saved predecessors from the last gap to Start. Reverse the words to recover the split. See which first word won despite its higher cost.']
+    ['Read one arc', () => `Start at gap 0 with total 0. Crossing a takes you to gap 1. Read row Start, column a. Add that cost to the starting total to get ${cost(edgeById(0))}.`],
+    ['Keep two ways to reach gap 2', () => `The jump over ab costs ${fmt(edgeById(1).local)}. Going through a then b costs ${cost(edgeById(2))}. Save both totals because c can cost different amounts after ab and b.`],
+    ['Compare the complete paths', () => `Look down column c. After ab, the total is ${cost(edgeById(3))}. After b, it is ${cost(edgeById(4))}. Both end at (3, c), so keep the lower total and remember its previous state.`],
+    ['Read the winning path backwards', () => 'Begin at (3, c). Follow each saved predecessor back to Start. Write down the word at each step, then reverse the list to read the split from left to right.']
   ];
   let mode, step, practice, experiment, model, answer, active;
   const fmt = n => Number.isFinite(n) ? String(Number(n.toFixed(4))) : '∞';
@@ -87,8 +87,8 @@
       '<div class="vt-line" aria-hidden="true"></div>' + axis + nodes + badges.join('') + '</div>';
     el('vt-lexicon').textContent = 'Split ' + model.text + ' using ' + [...new Set(model.pairs.map(r => r[1]))].join(', ') + '.';
     el('vt-key').textContent = isExercise() && !finished()
-      ? 'Read left to right. Each label shows the word crossed by the arc.'
-      : 'Read left to right. Parentheses show local costs.' +
+      ? 'Each arc crosses one word. Two arcs may cross the same letters if the previous words differ.'
+      : 'Parentheses show the cost of this arc alone.' +
         (finished() && answer.trace.length ? ' Thick lines mark the best path.' : '') +
         (answer.edges.some(e => !Number.isFinite(e.total)) ? ' Dashed arcs are unreachable.' : '');
   }
@@ -137,7 +137,7 @@
       ' covers <strong>' + model.text.slice(i, j) + '</strong>. ';
     const withheld = isExercise() && !finished() && j === currentGap() && practice.phase !== 'review';
     let formula = 'D' + state(e.from) + ' + C(' + e.from.word + ', ' + e.to.word + ')';
-    if (!linked && mode !== 'exploration') formula = 'Use the previous total and the local cost to find this sum.';
+    if (!linked && mode !== 'exploration') formula = 'Add the saved total to the cost of this arc.';
     else if (withheld) formula += ' = ?';
     else if (mode === 'tutorial' && e.to.gap > currentGap()) formula += ' = ' + fmt(e.from.cost) + ' + ' + fmt(e.local) + ' = ?';
     else if (!Number.isFinite(e.local)) formula += ' = ∞. This transition is blocked.';
@@ -151,7 +151,7 @@
     const stop = finished() ? 3 : currentGap() - (reveal ? 0 : 1);
     const rows = answer.edges.filter(e => e.to.gap <= stop);
     el('vt-history').innerHTML = !rows.length ? '' :
-      '<h4>Candidate sums</h4><p class="field-hint">Each line adds the previous total to the local cost. Saved states keep a pointer to their predecessor.</p>' +
+      '<h4>Candidate sums</h4><p class="field-hint">Read (gap, last word) on each side of the arrow. The first number in the sum is the saved total D for the previous state. The second is the table entry C for this arc.</p>' +
       '<ul class="vt-list">' + rows.map(e => {
         const selected = e.to.best === e;
         const decision = !Number.isFinite(e.total) ? 'Unreachable' : selected ? 'Saved' :
@@ -174,7 +174,7 @@
     const last = answer.trace[0];
     const other = last.to.candidates.find(edge => edge !== last);
     const compare = tied(last.total, other.total)
-      ? 'Both paths tie. We keep the first predecessor examined, the one reached by the longer first word here.'
+      ? 'Both paths tie. We keep the first predecessor checked. Here that gives the longer first word.'
       : Number.isFinite(other.total)
         ? 'After ' + other.from.word + ', the same final word costs ' + fmt(other.local) + '. That path totals ' +
           fmt(other.total) + ', so we can drop it. Both now end in ' + state(last.to) + '.'
@@ -182,7 +182,9 @@
     target.innerHTML = '<div class="vt-verdict"><h4>Best split</h4><p class="vt-outcome">' + answer.tokens.join(' ') +
       ' <span>Total cost ' + fmt(answer.total) + '</span></p>' +
       '<p><strong>Backtrack</strong> &nbsp; ' + [state(last.to), ...answer.trace.map(e => state(e.from))].join(' → ') +
-      '</p><p>Read forwards. ' + answer.trace.slice().reverse().map(e => fmt(e.local)).join(' + ') + ' = ' + fmt(answer.total) + '.</p>' +
+      '</p><p>Reading backwards gives ' + answer.trace.map(e => e.to.word).join(', then ') +
+      '. Reverse the words to get <strong>' + answer.tokens.join(' ') + '</strong>. Its cost is ' +
+      answer.trace.slice().reverse().map(e => fmt(e.local)).join(' + ') + ' = ' + fmt(answer.total) + '.</p>' +
       '<p>' + compare + '</p></div>';
   }
 
@@ -199,14 +201,14 @@
     let title, task, content;
     if (choose) {
       title = 'Draw arcs to gap ' + p.gap;
-      task = 'Select each earlier state that can reach gap ' + p.gap +
-        ' in one word. Select it again to remove the arc. Check the letters and the bigram table.';
+      task = 'Which earlier gaps let you cross one word to gap ' + p.gap +
+        '? Check the letters and the cost table. Select every possible starting state below. Select it again to remove an arc.';
       content = '<h4>Choose the starting states</h4>' + sources() +
         '<p id="vt-drawn" role="status"></p>' + btn('check-arcs', 'Check arcs');
     } else if (p.phase === 'add') {
       title = 'Score ' + pair(current);
-      task = 'Select the previous total below. Select the local cost in the table or on its arc. Add them to score the arc from ' +
-        state(current.from) + ' to ' + state(current.to) + '.';
+      task = 'Find the previous total D for ' + state(current.from) + ' below. Select cost C in row ' +
+        current.from.word + ', column ' + current.to.word + ' or choose its arc. Add the two numbers and check your sum.';
       content = '<h4>Previous totals</h4>' + sources() +
         '<form id="sum-form" novalidate><p id="vt-equation" role="status"></p><div class="field">' +
         '<label for="vt-sum">Your sum for ' + pair(current) + '</label>' +
@@ -214,7 +216,7 @@
         '</div><button type="submit" class="btn-uga">Check sum</button></form>';
     } else if (p.phase === 'minimum') {
       title = 'Choose the lower total';
-      task = 'Both candidates have the same gap and last word. Which predecessor should the final state point to?';
+      task = 'Both paths now end at the same gap with the same word. Which previous state (predecessor) gives the smaller total?';
       content = '<div class="btn-row">' + incoming().map(e =>
         btn('keep-' + e.index, 'Keep ' + pair(e) + ' at ' + fmt(e.total), 'btn-uga-outline')).join('') + '</div>';
     } else if (p.phase === 'review') {
@@ -275,7 +277,7 @@
     const p = practice, e = incoming()[p.cursor], input = el('vt-sum');
     clearFeedback();
     if (p.previous !== e.from.word) {
-      return warn('Use the saved total at gap ' + e.from.gap + ' ending in ' + e.from.word + '.',
+      return warn('Choose the saved total at gap ' + e.from.gap + ' ending in ' + e.from.word + '.',
         document.querySelector('[data-state="' + e.from.word + '"]'));
     }
     if (p.local !== e.index) return warn('Select the cell in row ' + e.from.word + ', column ' + e.to.word + '.',
@@ -361,14 +363,14 @@
       active = [0, 2, 4, 3][step - 1];
       el('vt-step').textContent = 'Tutorial / Step ' + step + ' of 4';
       el('vt-title').textContent = steps[step - 1][0];
-      el('vt-task').textContent = steps[step - 1][1];
+      el('vt-task').textContent = steps[step - 1][1]();
       el('vt-nav').innerHTML = (step > 1 ? btn('previous', 'Previous', 'btn-uga-outline') : '') +
         (step === 4 ? btn('open-practice', 'Go to exercise') : btn('next', step === 3 ? 'Backtrack' : 'Next'));
     } else {
       active = experiment.index;
       el('vt-step').textContent = 'Exploration';
       el('vt-title').textContent = 'Change a cost';
-      el('vt-task').textContent = 'Predict what will happen if the cost of b → c falls from 5 to 1. Choose any arc or table value to edit below. Try blocking both ways into c.';
+      el('vt-task').textContent = 'Which split will win if b → c drops from 5 to 1? Change the cost below, then check Best split. Select another arc or table value to edit it. Try blocking both ways into c.';
       showEditor();
     }
     redraw();

@@ -30,14 +30,14 @@
     }).reverse().join('');
     const equation = `${'0.4 × '.repeat(r.drops)}(${count} / ${m.totals[r.hit]})`;
     return {
-      intro: 'Use the longest observed combination. If its count is zero, drop the leftmost history word and multiply the shorter score by 0.4. Repeat until the count is positive.',
+      intro: 'Start with the longest phrase. If it never occurs, drop the first word and try again. Use the first positive fraction and multiply by 0.4 for each word dropped.',
       question: 'Which order supplies the first positive count?',
       choices: orders.slice(0, m.n), correct: r.hit,
       trace: `<ol class="bo-trace">${path}</ol>` +
         formula(`S = 0.4<sup>k</sup> × p at the first hit<br>k = ${r.drops} &nbsp; S = ${equation} ≈ <strong>${fmt(r.score)}</strong>`) +
-        insight('These are ranking scores. Their sum can exceed 1, so do not use them to calculate perplexity.'),
+        insight('Higher scores rank words ahead of other choices. Scores can sum to more than 1, so you cannot use them to calculate perplexity.'),
       steps: [
-        step('How many times do you shorten this history?', r.drops, 'Count the zero cells from the highest order until you reach a positive count.', `The ${orders[r.hit]} is the first hit after ${r.drops} reduction${r.drops === 1 ? '' : 's'}.`, true),
+        step('How many times do you shorten this history?', r.drops, 'Start at the longest phrase. Count each zero or missing history before the first positive count.', `The ${orders[r.hit]} is the first hit after ${r.drops} reduction${r.drops === 1 ? '' : 's'}.`, true),
         step('What is the relative frequency at that order?', base, 'Divide the count by the total at the first hit.', `${count} / ${m.totals[r.hit]} ≈ ${fmt(base)}.`),
         step('What is the final backoff score?', r.score, 'Multiply the relative frequency by 0.4 once per reduction.', `${equation} ≈ ${fmt(r.score)}.`)
       ]
@@ -54,13 +54,13 @@
       `<p>The full history is absent. Its weight transfers to the next available shorter history. Effective weights from longest to shortest are ${idx.map(i => fmt(m.effective[i])).join(', ')}.</p>` : '';
     const steps = idx.map(i => {
       const p = r.ps[i], w = m.effective[i], term = p === null ? 0 : w * p;
-      return step(`How much does the ${orders[i]} contribute after weighting?`, term,
+      return step(`What is the ${orders[i]} fraction times its weight?`, term,
         p === null ? 'An absent row hands off its entire weight.' : `Multiply ${r.counts[i]} / ${m.totals[i]} by the effective weight ${fmt(w)}.`,
         p === null ? 'This row contributes zero.' : `λ${sub[i]}p${sub[i]} = ${fmt(w)} × ${r.counts[i]} / ${m.totals[i]} ≈ ${fmt(term)}.`);
     });
-    steps.push(step('What probability does the mixture assign?', r.linear, 'Add the weighted contributions using the original fractions.', `P = ${idx.map(i => r.ps[i] === null ? '0' : `${fmt(m.effective[i])} × ${r.counts[i]}/${m.totals[i]}`).join(' + ')} ≈ ${fmt(r.linear)}.`));
+    steps.push(step('What is the combined probability?', r.linear, 'Add the weighted contributions using the original fractions.', `P = ${idx.map(i => r.ps[i] === null ? '0' : `${fmt(m.effective[i])} × ${r.counts[i]}/${m.totals[i]}`).join(' + ')} ≈ ${fmt(r.linear)}.`));
     return {
-      intro: `Each p is a count divided by its own row total. Mix all available orders, even for a seen phrase. We use ${weights}. Each weight is nonnegative and they sum to 1. An entirely absent row passes its weight down one order at a time. A zero cell in an observed row keeps its original weight.`,
+      intro: `Multiply each fraction p by its weight λ, then add the results. From longest to shortest, use ${weights}. The weights sum to 1. A missing history passes its weight to the next shorter history. If the history occurs but this word never follows it, keep the weight and multiply by zero.`,
       question: 'Does the highest-order term contribute a positive amount here?',
       choices: ['Yes', 'No'], correct: r.c && m.effective[m.n - 1] ? 0 : 1,
       trace: missing + formula(`P = ${terms}<br>P = ${products} ≈ <strong>${fmt(r.linear)}</strong>`) +
@@ -81,14 +81,14 @@
   function discountLesson(m, r) {
     const actual = Math.min(r.c, m.delta);
     return {
-      intro: `There are N = ${m.N} predictions after this history. Subtract δ = ${fmt(m.delta)} from each positive count, stopping at zero. D is the sum of the counts actually removed. Divide by N to find the probability available for redistribution.`,
-      question: 'How many words will give up some count?',
+      intro: `This history occurs N = ${m.N} times. Subtract the discount δ = ${fmt(m.delta)} from each positive count, stopping at zero. Add the amounts removed to get D. Divide D by N to convert counts to probability.`,
+      question: 'Which words lose some of their count?',
       choices: ['None', 'Only the seen words', 'Every word in this vocabulary'], correct: m.delta ? 1 : 0,
       trace: `<p>Seen next words include ${targets(m)}. For <strong>${esc(r.word)}</strong>, keep max(${r.c} − ${fmt(m.delta)}, 0) = ${fmt(r.kept)} and remove ${fmt(actual)}.</p>` +
         discountTrace(m) + insight(`The retained probabilities sum to ${fmt(1 - m.mass)}. The next lesson decides which words receive the remaining ${fmt(m.mass)}.`),
       steps: [
         step('What count remains for this target?', r.kept, 'Stop at zero if the discount exceeds the count.', `max(${r.c} − ${fmt(m.delta)}, 0) = ${fmt(r.kept)}.`),
-        step('How many counts does the whole row release, D?', m.D, 'Sum min(c, δ) across the seen words.', `D = ${reduction(m)} = ${fmt(m.D)} counts.`),
+        step('How many counts does the whole row release, D?', m.D, `Open “Inspect all counts” and use the ${orders[m.n - 1]} column. For each row, take the smaller of the count and δ. Add those amounts.`, `D = ${reduction(m)} = ${fmt(m.D)} counts.`),
         step('What probability is available for redistribution?', m.mass, 'Divide the count D by the original row total N.', `D/N = ${fmt(m.D)} / ${m.N} ≈ ${fmt(m.mass)}.`)
       ]
     };
@@ -97,6 +97,11 @@
   function allocationLesson(m, r, method) {
     const katz = method === 'katz', mix = method === 'mix';
     const key = katz ? 'freq' : 'types';
+    const rule = katz
+      ? 'Katz shares D among words never seen after this history (U). Give each of those words one vote per occurrence in the full sample.'
+      : mix
+        ? 'Every word can share D, even a seen word. A word gets one vote for each different word immediately before it.'
+        : 'Only words unseen after this history (U) share D. Each gets one vote per distinct word immediately before it. Repeating a pair adds no votes.';
     const measure = katz ? 'token frequency' : 'number of distinct preceding words';
     const population = mix ? 'all words' : 'unseen words only';
     const denominator = (mix ? m.all : m.U)[key];
@@ -112,27 +117,27 @@
     let explanation;
     if (mix) {
       const high = m.D === m.N ?
-        'The upper weight is zero, so the continuation distribution supplies the whole row.' :
+        'No original counts remain. The whole prediction now comes from the different preceding words.' :
         `The upper weight is (N − D)/N ≈ ${fmt(1 - m.mass)}. Multiply it by the normalized retained distribution c′/(N − D) to get c′/N.`;
       explanation = formula(`P = c′/N + (D/N) × P<sub>cont</sub><br>P = ${fmt(r.kept)}/${m.N} + (${fmt(m.D)}/${m.N}) × (${share}) ≈ <strong>${fmt(r.mix)}</strong>`) +
-        `<p>As in linear interpolation, the two weights sum to 1. The lower weight is D/N ≈ ${fmt(m.mass)}. ${high}</p>`;
+        `<p>P<sub>cont</sub> is the share based on different preceding words. Its weight is D/N ≈ ${fmt(m.mass)}. The two weights sum to 1. ${high}</p>`;
     } else {
       const denom = m.all[key];
       const alpha = m.mass / (denominator / denom);
       explanation = formula(`Seen → c′/N<br>Unseen → (D/N) × q(w) / Σ<sub>u in U</sub> q(u)<br>${target} is ${branch(r)} → ${r.c ? `${fmt(r.kept)}/${m.N}` : `(${fmt(m.D)}/${m.N}) × (${share})`} ≈ <strong>${fmt(r[method])}</strong>`) +
-        `<p>Here q counts ${katz ? 'tokens' : 'distinct preceding words'}. Across the entire vocabulary, the lower model puts ${denominator}/${denom} on U. The backoff multiplier is α(h) = (D/N) / (${denominator}/${denom}) ≈ ${fmt(alpha)}. Multiply an unseen word’s lower probability ${r.c ? 'by α(h)' : `(${numerator}/${denom}) by α(h)`} to recover its share. In Activity 3B, α was a pseudo-count added to each cell.</p>`;
+        `<p>Here q counts ${katz ? 'word occurrences' : 'different preceding words'}. The unseen words U account for ${denominator}/${denom} of the total weight. The backoff multiplier is α(h) = (D/N) / (${denominator}/${denom}) ≈ ${fmt(alpha)}. Multiply an unseen word’s lower probability ${r.c ? 'by α(h)' : `(${numerator}/${denom}) by α(h)`} to recover its share. In Activity 3B, α was a pseudo-count added to each cell.</p>`;
     }
     return {
-      intro: `Apply δ = ${fmt(m.delta)} to every seen count c to get c′ = max(c − δ, 0). Let D be the count removed from the whole row and U the set of unseen words. ${mix ? 'Add a continuation share to the retained probability of every word.' : 'Only words in U share D.'} Use each candidate’s ${measure} as its weight. This classroom model uses one discount stage and a corpus-wide lower distribution${m.n === 3 ? ', skipping an intermediate bigram model for this trigram example' : ''}.`,
+      intro: `This history occurs N = ${m.N} times. Remove up to δ = ${fmt(m.delta)} from each count c. Keep c′ = max(c − δ, 0) and call the total removed D. ${rule}`,
       question: 'Which words are eligible for a share of D?',
       choices: ['Only unseen words', 'Only seen words', 'Every word'], correct: mix ? 2 : 0,
-      trace: discountTrace(m) + `<p>${facts} Across ${population}, the weights sum to ${denominator}. ${allowed ? `Its allocated count is ${fmt(m.D)} × (${share}) ≈ ${fmt(part)}.` : 'This seen word keeps its discounted count and receives no extra share.'}</p>` + explanation +
+      trace: discountTrace(m) + `<p>This example discounts once and uses the full sample for the lower model${m.n === 3 ? ', skipping the intermediate bigram step' : ''}. ${facts} Across ${population}, the weights sum to ${denominator}. ${allowed ? `Its allocated count is ${fmt(m.D)} × (${share}) ≈ ${fmt(part)}.` : 'This seen word keeps its discounted count and receives no extra share.'}</p>` + explanation +
         insight(`Total count for ${target} ≈ ${fmt(r.kept + part)}. Divide by N = ${m.N} to get a probability of approximately ${fmt(r[method])}.`),
       steps: [
-        step('How many counts are available to share, D?', m.D, 'Add the actual reductions across all positive counts.', `D = ${reduction(m)} = ${fmt(m.D)} counts.`),
-        step(`What is the total weight across ${population}?`, denominator, `Sum the ${measure} over ${population}. Inspect the evidence table above. `, `Total ${measure} across ${population} = ${m.rows.filter(x => mix || !x.c).map(x => x[key]).join(' + ')} = ${denominator}.`, true),
-        step('How much extra count does this target receive?', part, `${allowed ? 'Multiply D by this target’s eligible fraction.' : 'Seen words receive no extra count under backoff.'}`, allowed ? `${fmt(m.D)} × (${share}) ≈ ${fmt(part)}.` : 'The target is outside U and receives zero extra count.'),
-        step('What is the target probability after redistribution?', r[method], 'Add the retained and allocated counts. Divide that sum by N.', `(${fmt(r.kept)} + ${allowed ? `${fmt(m.D)} × ${numerator}/${denominator}` : '0'}) / ${m.N} ≈ ${fmt(r[method])}.`)
+        step('How many counts are available to share, D?', m.D, `In “Inspect all counts”, use the ${orders[m.n - 1]} column. Add the amounts removed, up to δ per positive count.`, `D = ${reduction(m)} = ${fmt(m.D)} counts.`),
+        step(`What is the total weight across ${population}?`, denominator, `Open “Inspect all counts”. Add the ${katz ? 'unigram' : 'Types'} column ${mix ? 'for all words' : 'only where the ' + orders[m.n - 1] + ' count is zero'}.`, `Total ${measure} across ${population} = ${m.rows.filter(x => mix || !x.c).map(x => x[key]).join(' + ')} = ${denominator}.`, true),
+        step('How much extra count does this target receive?', part, `${allowed ? `Multiply D by this word’s ${katz ? 'unigram count' : 'number of distinct preceding words'} divided by the total weight.` : 'Seen words receive no extra count under backoff.'}`, allowed ? `${fmt(m.D)} × (${share}) ≈ ${fmt(part)}.` : 'The target is outside U and receives zero extra count.'),
+        step('What is the target probability after redistribution?', r[method], 'Add the count kept after discounting to the extra count. Divide the sum by N.', `(${fmt(r.kept)} + ${allowed ? `${fmt(m.D)} × ${numerator}/${denominator}` : '0'}) / ${m.N} ≈ ${fmt(r[method])}.`)
       ]
     };
   }
@@ -216,7 +221,7 @@
         `<em>${esc(r.word)}</em> accounts for ${r.freq}/${m.U.freq} of the eligible tokens and ${r.types}/${m.U.types} of the eligible predecessor types. Kneser–Ney backoff assigns it ${fmt(r.kn)} probability, compared with ${fmt(r.katz)} under Katz. Kneser–Ney interpolation expands the denominator to ${m.all.types} types.`;
     }
     return score + discount + `<h4>Probabilities for ${caption(h, r.word)}</h4>
-      <p class="field-hint">Bars use the largest displayed probability as their common scale. Each calculation uses the full-precision values.</p>
+      <p class="field-hint">Longer bars mean higher probability for the same next word. Select Trace to see where the numbers come from. Calculations use unrounded values.</p>
       <div class="bo-grid">${panels}</div>` + (note ? insight(note) : '') +
       table(m, r, 'Probability distributions by method', cards.map(([method]) =>
         [C.methods[method], x => fmt(x[method])]), cards.map(([method]) => fmt(total(m, x => x[method]))));

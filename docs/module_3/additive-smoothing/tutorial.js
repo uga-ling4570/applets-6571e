@@ -30,8 +30,8 @@
   }
 
   const formulas = [
-    'For a fixed history h, c(h,w) counts word w after h. N = Σᵥ c(h,v) counts all continuations. V is the number of candidates.',
-    'Adjusted count = c(h,w) + α. Here h = study and α = 1.',
+    'Here h is “study” and w is a possible next word. The count c(h,w) tells you how often w followed h. Add the counts to get N = Σᵥ c(h,v).',
+    'Adjusted count = c(h,w) + α. The same α goes to every word.',
     'Σᵥ (c(h,v) + α) = N + αV. Include every candidate, even one with zero observations.',
     'P₀(w | h) = c(h,w) / N. Pα(w | h) = (c(h,w) + α) / (N + αV).',
     'Reconstituted count = N × Pα(w | h). Use the original context total N.',
@@ -41,7 +41,7 @@
     {
       title: 'Count the words that follow “study”',
       content: () => [
-        node('p', `In this example, the model predicts the word immediately after “${context}.” Its vocabulary has ${vocabularySize} possible next words (V = ${vocabularySize}). Here is what the training sample contains.`),
+        node('p', `Count the different words on the list to get the vocabulary size V = ${vocabularySize}. Now add the numbers beside them.`),
         calculations(row => `${row.count} observed ${row.count === 1 ? 'occurrence' : 'occurrences'}`),
         node('p', `Together, the counts give N = ${rows.map(row => row.count).join(' + ')} = ${total}. “${unseen.word}” belongs to the vocabulary even though it never followed “${context}” in this sample.`, 'smoothing-insight')
       ]
@@ -49,23 +49,23 @@
     {
       title: 'Add one pseudo-count to every word',
       content: () => [
-        node('p', `Set α = ${alpha}. Start with each observed count from the previous step and add ${alpha}, including when the count is zero.`),
+        node('p', `At α = 0, “${unseen.word}” would still have zero. Here α = ${alpha}. Compare its count before and after adding α.`),
         calculations(row => `${row.count} + ${alpha} = ${row.pseudoCount}`),
         node('p', `“${unseen.word}” now has an adjusted count of ${unseen.pseudoCount}. The training sample still contains ${unseen.count} observed instances of “${context} ${unseen.word}.”`, 'smoothing-insight')
       ]
     },
     {
-      title: 'Find the new total',
+      title: 'Find the new denominator',
       content: () => [
-        node('p', `The adjusted counts from the previous step add up to ${rows.map(row => row.pseudoCount).join(' + ')} = ${denominator}.`),
-        node('p', `There are ${vocabularySize} words, each with ${alpha} added pseudo-count. The same total can be written N + αV = ${total} + ${alpha} × ${vocabularySize} = ${denominator}.`, 'smoothing-formula'),
-        node('p', `Use ${total} as the denominator for observed probabilities and ${denominator} for smoothed probabilities.`, 'smoothing-insight')
+        node('p', `The denominator is the total you divide by. Add the adjusted counts from step 2 to get ${rows.map(row => row.pseudoCount).join(' + ')} = ${denominator}.`),
+        node('p', `Each of the ${vocabularySize} words gained ${alpha}, so N + αV = ${total} + ${alpha} × ${vocabularySize} = ${denominator}.`, 'smoothing-formula'),
+        node('p', `If you divided the new counts by ${total}, the percentages would add up to ${percent(denominator / total)}. Dividing by ${denominator} keeps the total at 100%.`, 'smoothing-insight')
       ]
     },
     {
       title: 'Calculate and compare the probabilities',
       content: () => [
-        node('p', 'For each word, divide its observed count by the original total. Then divide its adjusted count by the new total.'),
+        node('p', `Read P(w | h) as “the chance of w after h”. Divide the observed count by ${total} for the original chance (P₀). Divide the adjusted count by ${denominator} for the smoothed chance (Pα).`),
         calculations(row => `observed ${row.count}/${total} (${percent(row.mle)}) → smoothed ${row.pseudoCount}/${denominator} (${percent(row.smoothed)})`),
         window.SmoothingViews.comparison(result),
         node('p', `“${frequent.word}” gains one pseudo-count, yet its share drops from ${percent(frequent.mle)} to ${percent(frequent.smoothed)} because the total also grows. “${unseen.word}” now receives ${percent(unseen.smoothed)} of the probability.`, 'smoothing-insight')
@@ -74,9 +74,9 @@
     {
       title: 'Put the new probabilities on the original count scale',
       content: () => [
-        node('p', `How would the original ${total} occurrences be distributed at the new probabilities? Multiply each exact smoothed fraction by the original total N = ${total}.`),
+        node('p', `Imagine ${total} more predictions after “${context}”. How often would you expect each word? Multiply its smoothed probability by ${total}, the number of original observations.`),
         calculations(row => `${total} × (${row.pseudoCount}/${denominator}) ${Number.isInteger(row.reconstitutedCount) ? '=' : '≈'} ${format(row.reconstitutedCount)}`),
-        node('p', `For “${unseen.word},” adding α gave ${unseen.pseudoCount} out of ${denominator}. Rescaling that share gives about ${format(unseen.reconstitutedCount)} out of ${total}. These reconstituted counts can be fractional. Before rounding, they add up to ${total}.`, 'smoothing-insight')
+        node('p', `For “${unseen.word}”, ${format(unseen.reconstitutedCount)} is an average over many such sets of ${total}. A reconstituted count can be fractional. Before rounding, all ${vocabularySize} counts add up to ${total}.`, 'smoothing-insight')
       ]
     },
     {

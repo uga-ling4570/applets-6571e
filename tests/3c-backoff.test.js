@@ -187,3 +187,15 @@ test('Discrete exercise answers must be whole even within the probability roundi
   for (const copies of ['1.0000','2','20']) assert.ok(!C.validate({...config,copies}).errors.copies);
   for (const copies of ['1.01','2.00000000000000001']) assert.ok(C.validate({...config,copies}).errors.copies);
 });
+
+test('Practice hints direct students to the correct evidence column and eligible rows', () => {
+  for (const [id, col] of [['boy','bigram'], ['chocolate','trigram']]) {
+    const m = model(id);
+    const r = find(m, id === 'boy' ? 'dog' : 'bitter');
+    const hints = key => L.lesson(m, r, key).steps.map(s => s.hint);
+    assert.match(hints('discount')[1],new RegExp(col + ' column'));
+    assert.match(hints('katz')[1],new RegExp('unigram column only where the ' + col + ' count is zero'));
+    assert.match(hints('kn')[1],new RegExp('Types column only where the ' + col + ' count is zero'));
+    assert.match(hints('mix')[1],/Types column for all words/);
+  }
+});

@@ -98,7 +98,7 @@
     return `<div class="bo-sample">
       <h4>${L.caption(ex.history, state.target)}</h4>
       <ol>${corpus.map((line, i) => `<li>${line}${i === 0 && copies !== 1 ? ` <strong>× ${copies}</strong>` : ''}</li>`).join('')}</ol>
-      <p class="field-hint">${note} Each sentence begins with &lt;s&gt; and ends with &lt;/s&gt;. We predict words and &lt;/s&gt; within each sentence. The start marker can be a predecessor.</p>
+      <p class="field-hint">${note} Count the end of each sentence (&lt;/s&gt;) as a possible next word. The start marker (&lt;s&gt;) only appears before the first word.</p>
       <div class="btn-row"><button type="button" class="btn-uga-outline" data-example="${change[0]}" data-word="${change[1]}">${change[2]}</button>
       <button type="button" class="btn-uga-outline" data-example="${state.context}" data-word="${target}">Try ${target}</button></div>
       </div>`;
@@ -191,11 +191,17 @@
       // Progress from the original one-screen tutorial had no separate step counter.
       a.shown ??= a.choice === null ? 0 : unit.steps.length;
       if (a.shown > unit.steps.length || a.step > unit.steps.length || a.choice >= unit.choices.length) Object.assign(a, emptyAttempt());
-      const numbers = row.counts.map((c, i) => L.badge(i, `${L.orders[i]} &nbsp; ${m.totals[i] ? `${c}/${m.totals[i]}` : 'no history'}`)).reverse();
-      const orderSummary = `<div class="bo-evidence">${numbers.join(' ')}</div>`;
+      const phrase = [...ex.history.split(' '), row.word];
+      const numbers = row.counts.map((count, i) => {
+        const words = L.esc(phrase.slice(-i - 1).join(' '));
+        const fraction = m.totals[i] ? `${count}/${m.totals[i]}` : 'no history';
+        return L.badge(i, `${L.orders[i]} &nbsp; ${fraction}<br>“${words}”`);
+      }).reverse();
+      const orderSummary = `<p class="field-hint">Read each fraction as matches / chances. For one word alone, count every position including sentence ends.</p>
+        <div class="bo-evidence">${numbers.join(' ')}</div>`;
       const preview = mode === 'tutorial' ? tutorial(unit, a, m, row) :
         mode === 'exercise' ? (state.tutorialTarget && state.tutorialTarget !== state.target ?
-          `<p>Keep the history. The tutorial predicted <strong>${L.esc(state.tutorialTarget)}</strong>. Now calculate the result for <strong>${L.esc(state.target)}</strong>.</p>` : '') + exercise(unit, a) : unit.trace + L.distribution(m, row, method);
+          `<p>Keep the same history. The tutorial used <strong>${L.esc(state.tutorialTarget)}</strong>. Now calculate the result for <strong>${L.esc(state.target)}</strong>.</p>` : '') + exercise(unit, a) : unit.trace + L.distribution(m, row, method);
       block = `<p>${unit.intro}</p>${orderSummary}${evidence}${preview}${nav}`;
     }
     $('work').innerHTML = block;

@@ -42,7 +42,7 @@
   const stages = [
     {
       title: 'Add a pseudo-count to every word',
-      instruction: 'Add α to each observed count, including zero. Add the new counts to find the denominator.',
+      instruction: 'Add α even when the observed count is zero. The denominator is the sum of all three adjusted counts.',
       format: 'Enter counts as numbers. You may use decimals or fractions.',
       fields: [
         ...rows.map(row => ({
@@ -53,7 +53,7 @@
         {
           label: 'New denominator',
           expected: denominator,
-          hint: 'Add the three inflated counts. Each candidate contributes one extra half-count.',
+          hint: 'Check that you added α once for each of the three words. Then add the three adjusted counts.',
         },
       ],
       success: 'Each of the three candidates received 0.5, so the context total rose from 6 to 7.5.',
@@ -61,9 +61,9 @@
     },
     {
       title: 'Compare the percentages',
-      instruction: 'Divide each observed count by ' + total + '. Then divide each inflated count by ' + denominator + '.',
-      evidence: 'Inflated counts: ' + inflated + '.',
-      format: 'Give percentages to two decimal places (e.g., 25 or 25%). An exact probability fraction such as 1/4 also works. Answers within 0.005 percentage points are accepted.',
+      instruction: 'Work on one word at a time. Divide its original count by ' + total + ' and its adjusted count by ' + denominator + '.',
+      evidence: 'Adjusted counts: ' + inflated + '.',
+      format: 'For a probability of 0.25, enter 25, 25% or 1/4. Round percentages to two decimal places. Answers within 0.005 percentage points are accepted.',
       fields: rows.flatMap(row => [
         {
           label: row.word + ', original (%)',
@@ -73,7 +73,7 @@
         {
           label: row.word + ', smoothed (%)',
           expected: row.smoothed * 100,
-          hint: 'Divide the inflated count of ' + row.word + ' by ' + denominator + ', then multiply by 100 for a percentage.',
+          hint: 'Divide the adjusted count of ' + row.word + ' by ' + denominator + ', then multiply by 100 for a percentage.',
         },
       ]),
       isPercentage: true,
@@ -83,7 +83,7 @@
     },
     {
       title: 'Reconstitute the counts',
-      instruction: 'Multiply each smoothed probability by the original context total, N = ' + total + '. Use the fractions below to avoid rounding partway through.',
+      instruction: 'How many times would you expect each word in ' + total + ' predictions? Use the fractions below to avoid rounding too early.',
       evidence: 'Smoothed probabilities: ' + probabilities + '.',
       format: 'Enter counts to two decimal places, or use exact fractions. Answers within 0.005 tokens are accepted.',
       fields: rows.map(row => ({
@@ -98,8 +98,8 @@
 
   const intro = element('p',
     'Predict the word after drink. Observed counts: ' + rawCounts + '. ' +
-    'The context occurred ' + total + ' times (N = ' + total + '). Its prediction vocabulary has ' +
-    vocabularySize + ' words (V = ' + vocabularySize + '). Use α = ' + alpha + ' throughout.',
+    'You saw “drink” ' + total + ' times (N = ' + total + '). There are ' +
+    vocabularySize + ' possible next words (V = ' + vocabularySize + '). Use α = ' + alpha + ' throughout.',
     'practice-overview');
   const stageHost = element('div');
   host.append(intro, stageHost);
@@ -188,7 +188,11 @@
           hint.textContent = 'Correct.';
           input.setAttribute('aria-describedby', format.id + ' ' + hint.id);
         } else {
-          hint.textContent = input.value.trim() ? field.hint : 'Enter an answer for this field.';
+          const enteredProbability = stage.isPercentage && field.expected > 0 && value > 0 && value < 1 &&
+            !/[/%]/.test(input.value) && Math.abs(value - field.expected / 100) <= 0.005;
+          hint.textContent = !input.value.trim() ? 'Enter an answer for this field.' :
+            enteredProbability ? 'That looks like a probability. Multiply it by 100 to get a percentage, or enter an exact fraction.' :
+            field.hint;
           input.setAttribute('aria-describedby', hint.id + ' ' + format.id);
           firstError ??= { input, hint };
           errorCount++;

@@ -27,12 +27,12 @@
       <li><strong>Explain</strong> why two paths at the same gap can both be worth keeping.</li>
     </ul>
     <h4 class="uga-accent">Background</h4>
-    <p>Where could you put spaces in <strong>abc</strong>? With a small vocabulary you might read it as <em>a b c</em> or <em>ab c</em>. In a bigram model the cost of <em>c</em> depends on whether it follows <em>b</em> or <em>ab</em>.</p>
-    <p>For a previous word <em>u</em> and a next word <em>v</em>, the cost is C(u, v) = −ln P(v | u). Adding costs gives the negative log of the sequence probability. The most probable path has the lowest total cost. These examples use invented costs for practice.</p>
+    <p>Where would you put spaces in <strong>abc</strong>? Try <em>a b c</em> or <em>ab c</em>. Each curved arrow (arc) crosses one word. The numbered gaps show how many letters you have read. An arc from 0 to 2 reads <em>ab</em>.</p>
+    <p>In a bigram model, the cost of the next word depends on the previous word. Read row <em>u</em> and column <em>v</em> to find C(u, v) = −ln P(v | u). More likely pairs cost less. Viterbi finds the split with the lowest total. The practice costs are given, so you only need to add and compare.</p>
     <h4 class="uga-accent">Instructions</h4>
     <ol>
       <li>Follow the <a class="activity-link" href="#tutorial">Tutorial</a> from gap 0 to the end. Hover over an arc, focus its label or tap it to find its cost in the table.</li>
-      <li>In <a class="activity-link" href="#exercise">Exercise</a>, draw the incoming arcs at each gap. Select the two numbers to add, then check your sum.</li>
+      <li>In <a class="activity-link" href="#exercise">Exercise</a>, try a new string. Draw the arcs, then add the total so far to the cost of the next word.</li>
       <li>In <a class="activity-link" href="#exploration">Exploration</a>, predict which split will win. Change a cost and trace the new path.</li>
     </ol>
   </section>
@@ -70,7 +70,7 @@
         <section class="vt-pane" aria-labelledby="vt-table-title">
           <h4 id="vt-table-title">Bigram costs</h4>
           <div id="vt-table"></div>
-          <p class="field-hint">A dash means the pair is unavailable here. Start has a running cost of 0. Finishing adds 0.</p>
+          <p class="field-hint">C is the cost in the table. D is the total so far at a state (gap, last word). A dash means the pair is unavailable. Begin with total 0. Finishing adds 0.</p>
         </section>
       </div>
       <div id="vt-selected" class="vt-formula" role="status"></div>
@@ -81,10 +81,10 @@
       <div id="vt-history"></div>
       <details class="glossary-box">
         <summary class="summary--sentence-case">How does Viterbi decide what to keep?</summary>
-        <p>A state records a gap and the last word. Write D(j, v) for the cheapest way to reach gap j with last word v. Start with D(0, Start) = 0.</p>
+        <p>A state is a pair (gap, last word). For example, (2, ab) means you read two letters and the last word was ab. D(j, v) is the lowest total for state (j, v). Start with D(0, Start) = 0.</p>
         <p><strong>D(j, v) = min<sub>(i, u)</sub> [D(i, u) + C(u, v)]</strong></p>
-        <p>Consider every reachable state (i, u) where the letters from gap i to gap j spell v. Keep a pointer to the state that gave the smallest sum. Two paths ending in the same state pay the same costs for any continuation, so the more expensive prefix can safely drop out.</p>
-        <p>If the last words differ, the costs of the next word can differ too. Keep both states until their paths meet in the same state or reach the end. Follow the saved pointers backwards to recover the words.</p>
+        <p>The predecessor (i, u) is the state just before crossing word v. For each possible predecessor, add its saved total D to the new word’s cost C. The “min” tells you to keep the smallest sum. Remember which predecessor gave it.</p>
+        <p>With the same gap and last word, both paths have the same choices and costs ahead. Keep both paths if their last words differ. To recover the split, follow the saved predecessors back to Start and reverse the words.</p>
       </details>
     </section>
     <div class="btn-row"><button type="button" class="btn-reset" id="reset" aria-describedby="reset-help">Reset activity</button></div>
@@ -134,6 +134,6 @@
 </section>
 <script src="../reflection-notes.js" defer></script>
 <script src="viterbi/core.js?v=20261218-7" defer></script>
-<script src="viterbi/applet.js?v=20261218-7" defer></script>
+<script src="viterbi/applet.js?v=20261218-8" defer></script>
 </body>
 </html>

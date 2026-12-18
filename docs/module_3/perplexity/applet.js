@@ -32,10 +32,10 @@
   const logs = [-1.2, -.8, -2, -1];
   const worked = fromLogs(logs);
   const labels = [
-    ['Find the hardest prediction', 'For this example, a bigram model has already scored four words. The given values are natural logs. Select any word to trace its history and probability. A longer bar means a more probable word.'],
-    ['Add the log probabilities', 'To find the log-likelihood (LL), add one log probability per prediction. Summing logs avoids multiplying many tiny numbers.'],
-    ['Measure loss per prediction', 'Longer tests accumulate more terms. Change the sign and divide by M, the number of scored words. Only the four words count. The start marker supplies history.'],
-    ['Read the perplexity', 'Undo the natural log by raising e to the average loss. The result is the effective number of equally likely choices per word. A perfect predictor would score 1.']
+    ['Find the hardest prediction', 'A bigram model uses the previous word. Select “study” and read P(study | we) as the chance of “study” after “we”. A longer bar means a higher chance. Which word was least likely?'],
+    ['Add the log probabilities', 'The natural log (ln) turns multiplication into addition. Instead of multiplying tiny probabilities, add their logs to get the log-likelihood (LL). The symbol Σ means “add them up”.'],
+    ['Measure loss per prediction', 'A less likely word has a more negative log. Flip the sign of LL to get the total loss. Divide by M, the number of predictions, to get the loss per word. Here M = 4 because each word counts once.'],
+    ['Read the perplexity', 'On a calculator, eˣ undoes ln. We write this as exp(x). Use the mean loss as x to get perplexity (PP).']
   ];
   let step = 0, selected = 0;
   function trace(i) {
@@ -43,7 +43,9 @@
     const h = i ? words[i-1] : '<s>';
     for (const [j,b] of [...$('predictions').children].entries())
       b.setAttribute('aria-pressed',String(j === i));
-    $('trace').textContent = `P(${words[i]} | ${h}) = exp(${fmt(logs[i])}) ≈ ${fmt(Math.exp(logs[i]))}. This word adds ${fmt(-logs[i])} to the total loss.`;
+    const p = Math.exp(logs[i]);
+    const start = i === 0 ? '<s> marks the start of the sentence. ' : '';
+    $('trace').textContent = `${start}P(${words[i]} | ${h}) ≈ ${fmt(p)} (${(100 * p).toFixed(2)}%). Its natural log is ln p = ${fmt(logs[i])}. The loss is −ln p = ${fmt(-logs[i])}.`;
   }
   words.forEach((word,i) => {
     const b = element('button'), bar = element('span', '', 'pp-bar');
@@ -64,7 +66,7 @@
     ];
     $('derivation').replaceChildren(...stages.slice(0,index).map((s,i)=>element('p',s,i === index-1?'pp-current':'')));
     if (index === 3) $('derivation').append(element('p',
-      'Compare this score with a second model on exactly the same words. A lower score means it gave the observed words a higher geometric mean probability.'));
+      'A PP of about 3.49 is like choosing among three to four equally likely words at each step, on average. A perfect predictor scores 1. Compare models on exactly the same words.'));
     $('back').disabled = !index;
     $('next').textContent = index === 3 ? 'Try the exercise' : 'Next step';
     if (focus) $('t-heading').focus();
@@ -74,7 +76,18 @@
 
   const problems = [[.5,.25,.125],[.4,.2,.5,.25],[.25,.25,.25,.25]];
   const prompts = ['1. Add the logs. What is LL?', '2. How many predictions count toward M?', '3. What is the mean loss?', '4. What is the perplexity?'];
-  const hints = ['Use ln p for each probability and sum. The result here is negative.', 'Count the probability values, including repeats.', 'Divide the negative of the log-likelihood by M.', 'Use the exponential of the mean loss.'];
+  const hints = [
+    'For log-likelihood (LL), add one natural log per prediction. The second row shows the logs.',
+    'M counts predictions. Count every probability in the first row, even if it repeats.',
+    'Mean loss = −LL / M. Change the sign of your total, then divide by the number of predictions.',
+    'PP = exp(mean loss). Enter the mean loss as x and use the eˣ key.'
+  ];
+  const retries = [
+    'Check the signs. Each log is negative, so their sum is more negative than any single log.',
+    'Both rows describe the same predictions. Count the entries in just one row.',
+    'Your mean loss should be positive and smaller than the total loss. Use the M you just found.',
+    'Use the positive mean loss as the exponent. Check that you used the eˣ key.'
+  ];
   let task, part, solution;
   function ask() {
     $('answer').value = '';
@@ -110,8 +123,8 @@
     const nonInteger = part === 1 && !/^\+?\d+(?:\.0*)?$/.test(raw);
     if (!valid || nonInteger || Math.abs(Number(raw)-solution[part].answer) > (part === 1 ? 0 : .005+1e-12)) {
       $('answer').setAttribute('aria-invalid','true');
-      $('feedback').textContent = !valid ? 'Enter a number before checking.' :
-        nonInteger ? 'Enter the exact count as a whole number.' : 'Try that step again. '+hints[part];
+      $('feedback').textContent = !valid ? 'Enter a single number. Calculate any sums or powers first.' :
+        nonInteger ? 'Enter the exact count as a whole number.' : retries[part];
       $('answer').focus();
       return;
     }
@@ -132,9 +145,9 @@
     $('order').value = String(model.n);
     $('size').value = String(model.size);
     Array.from($('comparison').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)));
-    $('result').textContent = model.missing.length ? 'No training observations define a required distribution. Try smoothing.' :
-      model.zeros.length ? `Zero probability for ${model.zeros.map(i=>words[i]).join(' and ')} makes LL = −∞ and PP = ∞. Try more data or smoothing.` :
-      `For n = ${model.n}, mean loss = −LL / M ≈ −(${fmt(model.ll)}) / ${model.m} ≈ ${fmt(model.loss)}. PP ≈ exp(${fmt(model.loss)}) ≈ ${fmt(model.pp)}. Calculations use unrounded probabilities.`;
+    $('result').textContent = model.missing.length ? 'The model never saw this history, so it cannot assign a probability. Try a positive α.' :
+      model.zeros.length ? `Zero probability for ${model.zeros.map(i=>words[i]).join(' and ')} makes LL = −∞ and PP = ∞. Even one zero rules out the whole sentence. Try more data or a positive α.` :
+      `For n = ${model.n}, mean loss = −LL / M ≈ −(${fmt(model.ll)}) / ${model.m} ≈ ${fmt(model.loss)}. PP ≈ exp(${fmt(model.loss)}) ≈ ${fmt(model.pp)}. The arrow below points from the history to the predicted word. We use unrounded probabilities.`;
     $('event-list').replaceChildren(...model.rows.map(r=>{
       const li = element('div');
       const desc = r.context ? `${r.context} → ${r.word}` : `Any position → ${r.word}`;

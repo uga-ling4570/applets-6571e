@@ -27,13 +27,13 @@
       <li><strong>Explain</strong> why a frequent word can receive a small share under Kneser–Ney smoothing.</li>
     </ul>
     <h4 class="uga-accent">Background</h4>
-    <p>Suppose you have read “chocolate is sweet” and “tea is bitter.” How would you score “chocolate is bitter”? Backoff looks for a shorter history when evidence is missing. Interpolation combines evidence from several orders, even for a phrase you have seen.</p>
-    <p>Discounting sets aside some of the counts of observed words. The model must decide how to distribute the corresponding probability. A word that occurs often may have very few different words before it.</p>
+    <p>What comes after “chocolate is”? Those two words are the <strong>history</strong>. To predict “sweet”, count “chocolate is sweet” (trigram), “is sweet” (bigram) or “sweet” alone (unigram).</p>
+    <p><strong>Backoff</strong> tries a shorter history when the phrase is missing. <strong>Interpolation</strong> combines several estimates. <strong>Discounting</strong> sets aside some probability so that new combinations can get a share.</p>
     <h4 class="uga-accent">Instructions</h4>
     <ol>
-      <li>Open the <a class="activity-link" href="#lab" data-open="tutorial">Tutorial</a> and choose any lesson. Make a prediction or use Next to see the calculation one step at a time.</li>
-      <li>Use <a class="activity-link" href="#lab" data-open="exercise">Exercise</a> to practice with a different target after the tutorial. Check each step before continuing.</li>
-      <li>In <a class="activity-link" href="#lab" data-open="exploration">Exploration</a>, vary a sentence count or a weight. Choose <a class="activity-link" href="#lab" data-open="compare">Compare methods</a> to see the same prediction side by side.</li>
+      <li>Open the <a class="activity-link" href="#lab" data-open="tutorial">Tutorial</a> at Lesson 1. Make a prediction or select Next step to follow the calculation.</li>
+      <li>Use <a class="activity-link" href="#lab" data-open="exercise">Exercise</a> to try another word. Check each answer or select Show hint. Return later in this browser to resume.</li>
+      <li>In <a class="activity-link" href="#lab" data-open="exploration">Exploration</a>, change one value and watch the result. Choose <a class="activity-link" href="#lab" data-open="compare">Compare methods</a> to see the same prediction side by side.</li>
     </ol>
   </section>
 
@@ -82,8 +82,8 @@
         <h3 id="lesson-title" tabindex="-1"></h3>
         <div id="sample"></div>
         <div id="controls" hidden>
-          <p>Try repeating the first sentence. What changes when the same word pairs occur again?</p>
-          <p class="field-hint" id="param-hint">Changes apply immediately to this history across all methods. Changing a value restarts its predictions and exercises. Use 1 to 20 copies, a discount of 0 to 20 and weights that sum to 1. Use up to four decimal places.</p>
+          <p>Set Copies of sentence 1 to 2. Which word counts change? Which words still have the same neighbors?</p>
+          <p class="field-hint" id="param-hint">Changing a value restarts practice for this history. Use 1–20 copies. The discount δ (0–20) applies to Lessons 3–6. Lesson 2 uses weights λ that must sum to 1. Use up to four decimal places.</p>
           <div class="bo-params" id="params"></div>
           <div class="btn-row"><button type="button" class="btn-uga-outline" id="defaults">Restore example values</button></div>
         </div>
@@ -163,7 +163,7 @@
 </footer>
 <script src="../reflection-notes.js" defer></script>
 <script src="backoff-interpolation/core.js?v=20261218-7" defer></script>
-<script src="backoff-interpolation/lessons.js?v=20261218-7" defer></script>
-<script src="backoff-interpolation/applet.js?v=20261218-7" defer></script>
+<script src="backoff-interpolation/lessons.js?v=20261218-8" defer></script>
+<script src="backoff-interpolation/applet.js?v=20261218-8" defer></script>
 </body>
 </html>

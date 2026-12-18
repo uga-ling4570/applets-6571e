@@ -27,9 +27,9 @@
       <li><strong>Compare</strong> how different values of α change a distribution and its perplexity on the same test examples.</li>
     </ul>
     <h4 class="uga-accent">Background</h4>
-    <p>A bigram model predicts the next word from the previous word. Maximum likelihood estimation (MLE) divides each word-pair count by the total count for that context. When the context has been observed, a word pair with a zero count receives MLE probability zero, even when it could occur.</p>
-    <p>Additive smoothing adds a <em>pseudo-count</em> α to every candidate's count. A positive α gives unseen pairs some probability while keeping the probabilities normalized. Setting α to 1 is called <em>add-one</em> or <em>Laplace</em> smoothing.</p>
-    <p>Module 3.4 uses <code>&lt;UNK&gt;</code> to represent out-of-vocabulary words. This applet focuses on a different problem: unseen combinations of words already in a fixed vocabulary.</p>
+    <p>What follows “study”? A <strong>bigram</strong> model uses just the previous word. If “language” follows “study” 6 times in 10, its estimated chance is 6/10, or 60%. This is maximum likelihood estimation (MLE). It gives an unseen pair like “study meaning” zero chance.</p>
+    <p>With <strong>additive smoothing</strong>, we add the same amount α (alpha) to the count for every possible next word. This extra amount is a <em>pseudo-count</em>. At α = 0 the counts stay unchanged. At α = 1, even a word with zero observations gets one count for the calculation. This is <em>add-one</em> or <em>Laplace</em> smoothing.</p>
+    <p>Every word here is already on the model’s list, its vocabulary. Only the pairing is new. Module 3.4 uses <code>&lt;UNK&gt;</code> for words outside the list.</p>
     <h4 class="uga-accent">Instructions</h4>
     <ol>
       <li>Follow a worked example in <a class="activity-link" href="#tutorial-title" data-open-mode="tutorial">Tutorial</a>.</li>
@@ -60,7 +60,7 @@
     </section>
     <section class="mode-panel" id="mode-exploration" aria-labelledby="exploration-title" hidden>
       <h3 class="mode-title" id="exploration-title" tabindex="-1">Exploration</h3>
-      <p>Predict the next word after <strong>study</strong>. Start with <strong>language (6), speech (3), syntax (1) and meaning (0)</strong>. Which words gain probability when you raise α?</p>
+      <p>Start with <strong>language (6), speech (3), syntax (1) and meaning (0)</strong> after <strong>study</strong>. Choose α = 1, then trace <strong>meaning</strong> in step 2. Which words gain probability when you switch from 0 to 1?</p>
       <div class="explore-controls">
         <details class="glossary-box" id="edit-counts">
           <summary class="summary--sentence-case">Change the observed counts</summary>
@@ -117,11 +117,11 @@
         </section>
         <section class="explore-block" aria-labelledby="test-pairs-title">
           <h4 id="test-pairs-title">5. Test the same two predictions</h4>
-          <p>Hold out two separate examples, <strong>study → language</strong> and <strong>study → meaning</strong>. We always score these two next words, even when you trace a different word above. Here M = 2 test events. N is the original training total for <em>study</em>.</p>
-          <p class="smoothing-formula">LL = ln Pα(language | study) + ln Pα(meaning | study).<br>PP = exp(−LL / M). Lower is better for these two predictions.</p>
+          <p>Test the model on two new examples, <strong>study → language</strong> and <strong>study → meaning</strong>. The arrow points to the word to predict. We always score these two predictions (M = 2). N still counts the training examples.</p>
+          <p class="smoothing-formula">Add the natural logs to get log-likelihood (LL).<br>LL = ln Pα(language | study) + ln Pα(meaning | study).<br>Perplexity (PP) = exp(−LL / M). Use the eˣ key for exp. A lower PP means better predictions on this test.</p>
           <div id="pair-scores" role="group" aria-label="Choose an alpha to compare test perplexities"></div>
           <p id="pair-detail" role="status" class="smoothing-insight"></p>
-          <p>Each comparison uses the current training counts and unrounded probabilities. Select an α above to retrace the calculation. These results describe one context only. <a class="activity-link" href="3A_perplexity.html#tutorial">Review perplexity in Activity 3A</a>.</p>
+          <p>Select an α above to see the calculation. A single zero probability makes PP infinite (∞). The scores use unrounded probabilities and apply only to these two predictions. <a class="activity-link" href="3A_perplexity.html#tutorial">Review perplexity in Activity 3A</a>.</p>
         </section>
       </div>
       <details id="course-example" class="glossary-box">
@@ -206,7 +206,7 @@
 <script src="additive-smoothing/test-pairs.js?v=20261218-1" defer></script>
 <script src="additive-smoothing/views.js?v=20261218-1" defer></script>
 <script src="additive-smoothing/applet.js?v=20261218-4" defer></script>
-<script src="additive-smoothing/tutorial.js?v=20261218-1" defer></script>
-<script src="additive-smoothing/exercise.js?v=20261218-1" defer></script>
+<script src="additive-smoothing/tutorial.js?v=20261218-5" defer></script>
+<script src="additive-smoothing/exercise.js?v=20261218-5" defer></script>
 </body>
 </html>
