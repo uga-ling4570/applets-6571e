@@ -181,9 +181,9 @@ plus `<script src="../reflection-notes.js" defer></script>` in the page.
 ### "Check your understanding" (quick checks)
 
 Optional multiple-choice self-checks use the shared `.check-quiz` component in `style.css` (3B and 8C
-use it; it is also live in the template). They sit inside `.reflection-container`, after the numbered
-questions and before the reflection notes, under `<h4 class="uga-accent">Check your understanding</h4>`.
-One form per question:
+use it; it is also live in the template). They sit inside `.reflection-container`, **first**, directly under
+the h3, with `<h4 class="uga-accent">Check your understanding</h4>`. The numbered discussion questions follow
+under their own `<h4 class="uga-accent">Discussion questions</h4>`, then the reflection notes. One form per question:
 
 ```html
 <form id="quiz-1" class="check-quiz" novalidate>
@@ -198,11 +198,11 @@ One form per question:
 </form>
 ```
 
-- **Same text size as the discussion questions.** Every part (question, choices, hint, feedback) is
-  `1em`, so it inherits `.reflection-container`'s 1.2rem, exactly like the numbered questions above it.
-  Only the font differs (sans, as for any control). Don't set a smaller px size for any of it in page CSS;
-  3B and 8C once had page-local quiz styles at 15–17px, which made the checks look like fine print under
-  19.2px questions.
+- **Looks exactly like the discussion questions.** Every part (question, choices, hint, feedback) uses
+  `font: inherit`, so it gets `.reflection-container`'s Merriweather serif, 1.2rem, weight 400 and line
+  height, the same as the numbered questions. Don't set a font, size, weight or line height for any of it
+  in page CSS. 3B and 8C once had page-local quiz styles (bold sans, 15–17px) that made the checks look
+  like a different document.
 - Submitting with nothing chosen sets `aria-invalid="true"` on the group and says "Choose an answer
   before checking." Otherwise the feedback starts "Correct." or "Not quite." and then always gives the same
   explanation; the choices are disabled and **Retry question N** replaces the Check button.

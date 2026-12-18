@@ -423,25 +423,14 @@
 
 <section class="reflection-container" aria-labelledby="reflection-title">
     <h3 id="reflection-title" class="uga-accent mb-3">Reflection &amp; Discussion Guide</h3>
-    <aside class="spec-callout" aria-label="Convention note — reflection guide">
-        <span class="tag">Convention note — reflection guide</span>
-        Always a plain <code>&lt;ol&gt;</code>, no tinted callout box, and never
-        <code>class="small"</code> — this is the same weight of content as everything else on
-        the page, just placed at the end, outside the interactive area.
-    </aside>
-    <ol>
-        <li>Which widget above would you reuse for your own activity, and which would you skip?</li>
-        <li>Look at this file's source. Which parts are the reusable pattern, and which parts (the banner, the blue callouts, the divider lines) exist only to explain the pattern and should be deleted when you copy this file?</li>
-        <li>Pick one heading on this page and confirm its <code>id</code> matches the <code>aria-labelledby</code> of the section that contains it.</li>
-    </ol>
     <aside class="spec-callout" aria-label="Convention note — check your understanding">
         <span class="tag">Convention note — check your understanding</span>
-        Optional multiple-choice quick checks go here: after the numbered questions, before the
-        reflection notes, under an <code>&lt;h4 class="uga-accent"&gt;Check your understanding&lt;/h4&gt;</code>.
+        Optional multiple-choice quick checks go here: first in the guide, before the discussion
+        questions (which then get their own <code>&lt;h4&gt;Discussion questions&lt;/h4&gt;</code>), under an <code>&lt;h4 class="uga-accent"&gt;Check your understanding&lt;/h4&gt;</code>.
         Use the shared <code>.check-quiz</code> form, one per question, with <code>.check-choice</code>
         labels, a <code>.check-quiz__hint</code> line and a <code>.check-quiz__feedback</code> status line.
-        All of its text is <code>1em</code>, so it reads at the <strong>same size as the discussion
-        questions above</strong>; don't give it a smaller px size in page CSS. The feedback explains the
+        All of its text inherits the card's font, so it looks <strong>exactly like the discussion
+        questions below</strong> (same serif, size, weight and line height); don't set any font in page CSS. The feedback explains the
         answer whether it was right or wrong, and a Retry button replaces Check. 3B and 8C use exactly this.
     </aside>
     <h4 class="uga-accent">Check your understanding</h4>
@@ -468,6 +457,18 @@
         also lets students export their <em>work</em> (chat transcripts, rewrites, marker data), put that
         button in the applet card, not here. 5C, 7A and 7B all use exactly this.
     </aside>
+    <h4 class="uga-accent">Discussion questions</h4>
+    <aside class="spec-callout" aria-label="Convention note — reflection guide">
+        <span class="tag">Convention note — reflection guide</span>
+        Always a plain <code>&lt;ol&gt;</code>, no tinted callout box, and never
+        <code>class="small"</code> — this is the same weight of content as everything else on
+        the page, just placed at the end, outside the interactive area.
+    </aside>
+    <ol>
+        <li>Which widget above would you reuse for your own activity, and which would you skip?</li>
+        <li>Look at this file's source. Which parts are the reusable pattern, and which parts (the banner, the blue callouts, the divider lines) exist only to explain the pattern and should be deleted when you copy this file?</li>
+        <li>Pick one heading on this page and confirm its <code>id</code> matches the <code>aria-labelledby</code> of the section that contains it.</li>
+    </ol>
     <div class="reflection-notes field">
         <label for="tplNotes">Write down your thoughts</label>
         <textarea id="tplNotes" rows="5" maxlength="4000"></textarea>

@@ -108,12 +108,6 @@
 
   <section class="reflection-container" aria-labelledby="reflection-title">
     <h3 id="reflection-title" class="uga-accent mb-3">Reflection &amp; Discussion Guide</h3>
-    <ol>
-      <li><strong>Meaning or matching?</strong> In <a class="activity-link" href="#exploration-title" data-open-mode="exploration">Exploration</a>, compare “Global warming endangers coral reefs.” with the reference. It means the same thing, so why does it score so low? Is BLEU measuring meaning or matching?</li>
-      <li><strong>Who wrote the reference?</strong> After you swapped roles in the Tutorial, did the score change because the summary got better, or because a different person wrote the reference? Why might standard BLEU use several references?</li>
-      <li><strong>Gaming the metric.</strong> Write a summary that makes no sense but still gets a high p1. What does the bigram precision catch, and what does it still miss?</li>
-      <li><strong>The competition.</strong> If you ran a group competition, did the winner write the best summary, or did they best guess the reference writer's vocabulary? What would you check besides BLEU?</li>
-    </ol>
     <h4 class="uga-accent">Check your understanding</h4>
     <form id="quiz-1" class="check-quiz" novalidate>
       <fieldset id="quiz-1-group" role="radiogroup" aria-required="true" aria-invalid="false" aria-labelledby="quiz-1-question" aria-describedby="quiz-1-hint quiz-1-feedback">
@@ -137,6 +131,13 @@
       <div class="btn-row"><button id="quiz-2-check" class="btn-uga" type="submit">Check answer 2</button><button id="quiz-2-retry" class="btn-uga-outline" type="button" hidden>Retry question 2</button></div>
       <p id="quiz-2-feedback" class="check-quiz__feedback" role="status" aria-live="polite"></p>
     </form>
+    <h4 class="uga-accent">Discussion questions</h4>
+    <ol>
+      <li><strong>Meaning or matching?</strong> In <a class="activity-link" href="#exploration-title" data-open-mode="exploration">Exploration</a>, compare “Global warming endangers coral reefs.” with the reference. It means the same thing, so why does it score so low? Is BLEU measuring meaning or matching?</li>
+      <li><strong>Who wrote the reference?</strong> After you swapped roles in the Tutorial, did the score change because the summary got better, or because a different person wrote the reference? Why might standard BLEU use several references?</li>
+      <li><strong>Gaming the metric.</strong> Write a summary that makes no sense but still gets a high p1. What does the bigram precision catch, and what does it still miss?</li>
+      <li><strong>The competition.</strong> If you ran a group competition, did the winner write the best summary, or did they best guess the reference writer's vocabulary? What would you check besides BLEU?</li>
+    </ol>
     <div class="reflection-notes field">
       <label for="reflection">Write down your thoughts</label>
       <textarea id="reflection" rows="5" maxlength="4000"></textarea>
