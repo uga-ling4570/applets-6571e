@@ -129,6 +129,9 @@
 @media (max-width: 520px) {
   .bo-controls, .bo-grid { grid-template-columns: minmax(0, 1fr); }
   .bo-compare h5 { min-height: auto; }
+  /* At small widths the pinned word can obscure the final method or count. */
+  .bo-table th:first-child { position: static; }
+  .bo-table thead th:not(:first-child) { white-space: normal; min-width: 7rem; }
   .bo-modes .btn-uga-outline { flex-basis: 100px; padding-inline: .55rem; }
 }
 
